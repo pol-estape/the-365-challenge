@@ -2,7 +2,7 @@
 
 The 365 Challenge és una competició anual entre amics. Cada participant proposa tres reptes en què destaca. Durant un any, la resta pot intentar superar les seves marques i conquerir les seves corones.
 
-La fase 1 inclou la pàgina inicial i la configuració del projecte amb React, Vite, Tailwind CSS, React Router i Lucide React. La base de dades, l’autenticació i el desplegament estan previstos per a fases posteriors.
+La primera versió del frontend inclou el tauler de classificació, els reptes, els perfils dels participants, l’historial de conquestes i el reglament. Les dades fictícies són a `src/data/competition.js`. La base de dades, l’autenticació i el desplegament estan previstos per a fases posteriors.
 
 ## Execució local
 
