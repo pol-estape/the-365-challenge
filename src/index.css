@@ -1,5 +1,183 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: Georgia, ui-serif, serif;
+  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI", system-ui, sans-serif;
+  --color-sidebar: #0e1014;
+  --color-canvas: #101115;
+  --color-panel: #17191f;
+  --color-field: #111318;
+  --color-line: #292b34;
+  --color-ink: #f4f3f5;
+  --color-muted: #a7a9b5;
+  --color-gold: #f6c665;
+  --color-hero-copy: #dbd3c9;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply min-w-0 bg-canvas text-ink antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: #191208;
+  }
+}
+
+@layer components {
+  .brand-icon {
+    color: #211607;
+    background: linear-gradient(145deg, #ffe39b, #edae40 85%);
+    box-shadow: 0 3px 14px #f2ad3e2e, inset 0 1px #fff3c4;
+  }
+
+  .nav-desktop {
+    @apply relative flex items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-field hover:text-ink;
+  }
+
+  .nav-desktop.active {
+    @apply border-gold/20 bg-gold/10 text-gold;
+  }
+
+  .nav-mobile {
+    @apply flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-0.5 py-1 text-[10px] leading-tight font-semibold text-muted hover:text-ink;
+  }
+
+  .nav-mobile.active {
+    @apply bg-gold/10 text-gold;
+  }
+
+  .mobile-bar {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .season-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-gold/25 bg-gold/8 px-2.5 py-1.5 text-[10px] font-semibold text-gold sm:gap-2 sm:px-3 sm:text-xs;
+  }
+
+  .season-pill > span {
+    @apply size-1.5 rounded-full bg-gold;
+    box-shadow: 0 0 8px #f3bb5a65;
+  }
+
+  .panel {
+    @apply rounded-xl border border-line bg-panel;
+  }
+
+  .hover-panel {
+    @apply transition-colors hover:border-gold/35;
+  }
+
+  .icon-tile,
+  .avatar {
+    --tone: var(--color-gold);
+    @apply inline-grid shrink-0 place-items-center rounded-lg border;
+    color: var(--tone);
+    border-color: color-mix(in srgb, var(--tone) 23%, transparent);
+    background: color-mix(in srgb, var(--tone) 11%, transparent);
+  }
+
+  .avatar {
+    @apply rounded-full text-xs font-extrabold;
+  }
+
+  .category-tag {
+    --tone: var(--color-gold);
+    @apply inline-flex w-fit items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-semibold;
+    color: var(--tone);
+    border-color: color-mix(in srgb, var(--tone) 24%, transparent);
+    background: color-mix(in srgb, var(--tone) 10%, transparent);
+  }
+
+  .tone-violet { --tone: #c5a5fc; }
+  .tone-blue { --tone: #95bbff; }
+  .tone-green { --tone: #77d9ae; }
+  .tone-red { --tone: #ffa488; }
+  .tone-pink { --tone: #f1a4d5; }
+
+  .rank {
+    @apply inline-grid size-6 place-items-center rounded-md bg-field text-xs font-bold text-muted tabular-nums sm:size-7;
+  }
+
+  .rank-1 { @apply bg-gold/15 text-gold; }
+  .rank-2 { @apply bg-slate-400/15 text-slate-200; }
+  .rank-3 { @apply bg-orange-400/12 text-orange-300; }
+
+  .hero {
+    isolation: isolate;
+    border-color: #5a4025;
+    background: #100d0b;
+  }
+
+  .hero::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background-image:
+      linear-gradient(90deg, #100e0ded, #120e0bcc 45%, #120e0b45),
+      url("./assets/arena-crown.webp");
+    background-position: left center, 66% center;
+    background-size: cover, auto 110%;
+    background-repeat: no-repeat;
+  }
+
+  @media (min-width: 40rem) {
+    .hero::before {
+      background-image:
+        linear-gradient(90deg, #100e0f 16%, #100e0fef 33%, #100e0f45 62%, #1010140a),
+        url("./assets/arena-crown.webp");
+      background-position: left center, right 35%;
+      background-size: cover, auto 177%;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .hero::before {
+      background-size: cover, max(75%, 52rem) auto;
+    }
+  }
+
+  .page-heading {
+    background:
+      radial-gradient(ellipse at 100% 0%, #daa5481a 0%, transparent 58%),
+      var(--color-panel);
+  }
+
+  .gold-button {
+    @apply inline-flex min-h-10 items-center justify-center gap-2.5 rounded-lg px-4 py-2.5 text-sm font-bold transition-colors;
+    color: #221606;
+    background: #f5c45f;
+    box-shadow: inset 0 1px #ffe4a8, 0 4px 14px #1c120929;
+  }
+
+  .gold-button:hover {
+    background: #ffda84;
+  }
+
+  .text-link {
+    @apply inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-gold hover:underline;
+  }
+
+  .arrow-link {
+    @apply inline-grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-gold/10 hover:text-gold;
+  }
+
+  .field {
+    @apply rounded-lg border border-line bg-panel focus-within:border-gold;
+  }
+
+  .skip-link {
+    @apply fixed top-3 left-3 z-50 -translate-y-24 rounded-md bg-gold px-4 py-2 font-semibold text-canvas focus:translate-y-0;
+  }
 }
