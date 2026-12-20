@@ -26,7 +26,7 @@ export default function ChallengeCard({ challenge }) {
         </Link>
       </div>
       <h2 className="mt-4 font-display text-xl leading-tight font-bold">
-        <Link to={`/reptes/${challenge.id}`} className="hover:text-gold">{challenge.title}</Link>
+        <Link to={`/reptes/${challenge.id}`} className="hover:text-accent">{challenge.title}</Link>
       </h2>
       <p className="mt-1 mb-4 flex-1 text-sm leading-relaxed text-muted">{challenge.description}</p>
       <div className="mb-4 flex items-center justify-between gap-3 rounded-lg bg-field px-3 py-2.5">

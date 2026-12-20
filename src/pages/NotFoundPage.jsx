@@ -10,7 +10,7 @@ export default function NotFoundPage({
   return (
     <>
       <PageHeading icon={Compass} title={title} />
-      <Link to={to} className="gold-button"><ArrowLeft size={17} aria-hidden="true" /> {label}</Link>
+      <Link to={to} className="primary-button"><ArrowLeft size={17} aria-hidden="true" /> {label}</Link>
     </>
   )
 }

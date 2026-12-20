@@ -63,10 +63,10 @@ export default function AppLayout() {
         <Brand />
         <p className="mt-12 mb-3 px-3 text-[10px] font-bold tracking-[0.17em] text-muted uppercase">Competició</p>
         <Navigation />
-        <div className="mt-auto flex items-center gap-3 rounded-xl border border-line bg-panel p-3">
+        <div className="mt-auto flex items-center gap-3 rounded-xl border border-line bg-field p-3">
           <span className="icon-tile size-9"><CalendarDays size={17} aria-hidden="true" /></span>
           <div className="min-w-0">
-            <p className="text-sm font-bold">Temporada {season.year}</p>
+            <p className="text-xs font-bold">Temporada {season.year}</p>
             <p className="mt-0.5 text-xs text-muted">Gener – desembre</p>
           </div>
         </div>
@@ -79,7 +79,7 @@ export default function AppLayout() {
             {activeSection && <activeSection.icon size={16} aria-hidden="true" className="shrink-0 text-muted" />}
             {detailTitle ? (
               <>
-                <Link to={activeSection.to} className="text-muted hover:text-gold">{activeSection.label}</Link>
+                <Link to={activeSection.to} className="text-muted hover:text-accent">{activeSection.label}</Link>
                 <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-muted" />
                 <span className="truncate font-semibold">{detailTitle}</span>
               </>

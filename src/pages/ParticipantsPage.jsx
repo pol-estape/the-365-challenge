@@ -15,10 +15,10 @@ export default function ParticipantsPage() {
               <div className="flex items-start gap-3">
                 <Avatar person={person} className="size-12 text-base" />
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-display text-xl leading-tight font-bold group-hover:text-gold">{person.name}</h2>
+                  <h2 className="font-display text-xl leading-tight font-bold group-hover:text-accent">{person.name}</h2>
                   <p className="mt-1 text-sm text-muted">@{person.username}</p>
                 </div>
-                <ArrowUpRight size={19} aria-hidden="true" className="shrink-0 text-muted group-hover:text-gold" />
+                <ArrowUpRight size={19} aria-hidden="true" className="shrink-0 text-muted group-hover:text-accent" />
               </div>
               <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
                 <div className="flex flex-wrap items-center gap-x-1.5">

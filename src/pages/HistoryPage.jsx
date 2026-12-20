@@ -34,7 +34,7 @@ export default function HistoryPage() {
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="icon-tile size-9"><Crown size={18} aria-hidden="true" /></span>
                   <div className="min-w-0">
-                    <Link to={`/reptes/${challenge.id}`} className="font-display font-bold hover:text-gold">{challenge.title}</Link>
+                    <Link to={`/reptes/${challenge.id}`} className="font-display font-bold hover:text-accent">{challenge.title}</Link>
                     <time dateTime={event.date} className="mt-0.5 block text-xs text-muted">{formatDate(event.date)}</time>
                   </div>
                 </div>
