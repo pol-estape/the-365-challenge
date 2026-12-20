@@ -18,9 +18,9 @@ export default function ActivityList({ events, emptyMessage = 'Encara no hi ha a
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm leading-snug text-muted">
-                <Link to={`/participants/${participant.id}`} className="font-bold text-ink hover:text-gold">{participant.name}</Link>
+                <Link to={`/participants/${participant.id}`} className="font-bold text-ink hover:text-accent">{participant.name}</Link>
                 {event.isConquest ? ' ha conquerit ' : ' ha millorat el rècord de '}
-                <Link to={`/reptes/${challenge.id}`} className="font-semibold text-gold hover:underline">{challenge.title}</Link>
+                <Link to={`/reptes/${challenge.id}`} className="font-semibold text-accent hover:underline">{challenge.title}</Link>
               </p>
               <p className="mt-1 text-xs text-muted">
                 <time dateTime={event.date}>{formatDate(event.date)}</time>

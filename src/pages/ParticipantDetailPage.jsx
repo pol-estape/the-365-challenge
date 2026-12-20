@@ -16,9 +16,9 @@ function ProfileChallenges({ title, icon: Icon, challenges, emptyMessage }) {
           {challenges.map((challenge) => (
             <li key={challenge.id}>
               <Link to={`/reptes/${challenge.id}`} className="group flex items-center gap-3 px-5 py-3.5 text-sm hover:bg-field">
-                <span className="min-w-0 flex-1 font-bold group-hover:text-gold">{challenge.title}</span>
+                <span className="min-w-0 flex-1 font-bold group-hover:text-accent">{challenge.title}</span>
                 <span className="text-right text-muted tabular-nums">{formatRecord(challenge.record, challenge.unit)}</span>
-                <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-gold" />
+                <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-accent" />
               </Link>
             </li>
           ))}
