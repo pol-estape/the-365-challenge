@@ -6,10 +6,13 @@ import { loadArchive } from '../services/competition.js'
 import { formatRecord } from '../utils/competition.js'
 
 function Edition({ year }) {
+  const competition = useCompetition()
+  const isCurrentSeason = competition.season.year === year
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   useEffect(() => {
+    if (isCurrentSeason) return
     const controller = new AbortController()
     setFailed(false)
     loadArchive(year, controller.signal).then((archive) => {
@@ -18,13 +21,20 @@ function Edition({ year }) {
       if (!controller.signal.aborted) setFailed(true)
     })
     return () => controller.abort()
-  }, [year, retry])
+  }, [year, retry, isCurrentSeason])
 
-  if (failed) return <p role="alert" className="game-panel">No s’ha pogut llegir el palmarès.
-    <button className="text-link" onClick={() => setRetry(retry + 1)}>Torna-ho a provar</button>
+  const archive = isCurrentSeason ? {
+    leaderboard: competition.leaderboard,
+    challenges: competition.currentChallenges,
+    events: competition.activity,
+    insights: competition.insights,
+  } : data
+
+  if (!isCurrentSeason && failed) return <p role="alert" className="game-panel">No s’ha pogut llegir el palmarès.
+    <button type="button" className="text-link" onClick={() => setRetry(retry + 1)}>Torna-ho a provar</button>
   </p>
-  if (!data) return <p role="status">Carregant l’edició…</p>
-  const { leaderboard, challenges, events, insights } = data
+  if (!archive) return <p role="status">Carregant l’edició…</p>
+  const { leaderboard, challenges, events, insights } = archive
   if (!leaderboard.length || !challenges.length) return <p className="game-panel">Aquesta edició no té reptes classificables.</p>
   const name = (id) => leaderboard.find((p) => p.id === id)?.name
   const winners = leaderboard.filter((p) => Number(p.position) === 1)
@@ -40,13 +50,15 @@ function Edition({ year }) {
     <section className="game-panel mb-5">
       <p className="text-base font-bold text-gold">Victòria general · {winners.map((p) => p.name).join(', ')} · {winners[0].points} punts</p>
       <h2>Classificació final de {year}</h2>
-      <table className="w-full text-right tabular-nums">
-        <thead className="text-xs text-muted"><tr><th className="text-left">Posició</th><th>Corones</th><th>Conquestes</th><th>Punts</th></tr></thead>
-        <tbody className="divide-y divide-line">{leaderboard.map((p) => <tr key={p.id}>
-          <th className="py-2 text-left"><span className={`rank rank-${p.position} mr-2`}>{p.position}</span>{p.name}</th>
-          <td>{p.crowns}</td><td>{p.conquests}</td><td className="font-bold">{p.points}</td>
-        </tr>)}</tbody>
-      </table>
+      <div className="overflow-x-auto">
+        <table className="w-full text-right tabular-nums">
+          <thead className="text-xs text-muted"><tr><th scope="col" className="text-left">Posició</th><th scope="col">Corones</th><th scope="col">Conquestes</th><th scope="col">Punts</th></tr></thead>
+          <tbody className="divide-y divide-line">{leaderboard.map((p) => <tr key={p.id}>
+            <th scope="row" className="py-2 text-left"><span className={`rank rank-${p.position} mr-2`}>{p.position}</span>{p.name}</th>
+            <td>{p.crowns}</td><td>{p.conquests}</td><td className="font-bold">{p.points}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
     </section>
     <div className="grid items-start gap-5 md:grid-cols-2">
       <section className="game-panel">

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="The 365 Challenge">
+  <defs>
+    <linearGradient id="bg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2156cb" />
+      <stop offset="0.52" stop-color="#17387a" />
+      <stop offset="1" stop-color="#102145" />
+    </linearGradient>
+    <radialGradient id="halo" cx="256" cy="248" r="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffca45" stop-opacity="0.30" />
+      <stop offset="0.6" stop-color="#ffbf35" stop-opacity="0.08" />
+      <stop offset="1" stop-color="#102145" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="goldLeft" x1="120" y1="150" x2="256" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff0ab" />
+      <stop offset="0.55" stop-color="#ffcb44" />
+      <stop offset="1" stop-color="#e39a10" />
+    </linearGradient>
+    <linearGradient id="goldRight" x1="256" y1="145" x2="400" y2="335" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffda6b" />
+      <stop offset="0.6" stop-color="#efa516" />
+      <stop offset="1" stop-color="#bd7402" />
+    </linearGradient>
+    <linearGradient id="goldBand" x1="128" y1="336" x2="384" y2="378" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe799" />
+      <stop offset="0.5" stop-color="#ffc33b" />
+      <stop offset="1" stop-color="#c97d04" />
+    </linearGradient>
+    <linearGradient id="gem" x1="238" y1="264" x2="274" y2="314" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5da8ff" />
+      <stop offset="0.5" stop-color="#1d51c1" />
+      <stop offset="1" stop-color="#0f2f7c" />
+    </linearGradient>
+    <linearGradient id="ring" x1="88" y1="88" x2="424" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe89e" stop-opacity="0.72" />
+      <stop offset="0.55" stop-color="#ffbf35" stop-opacity="0.28" />
+      <stop offset="1" stop-color="#ffbf35" stop-opacity="0.06" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)" />
+  <circle cx="256" cy="248" r="196" fill="url(#halo)" />
+
+  <!-- Subtle annual 365-day arc motif -->
+  <circle cx="256" cy="256" r="192" fill="none" stroke="url(#ring)" stroke-width="6"
+    stroke-linecap="round" stroke-dasharray="1020 190" transform="rotate(-118 256 256)" />
+
+  <!-- Crown silhouette (left facet) -->
+  <path d="M256 122 L212 222 L126 176 L154 326 L256 326 Z" fill="url(#goldLeft)" />
+  <!-- Crown silhouette (right facet) -->
+  <path d="M256 122 L300 222 L386 176 L358 326 L256 326 Z" fill="url(#goldRight)" />
+
+  <!-- Subtle inner bevel line -->
+  <path d="M126 176 L212 222 L256 122 L300 222 L386 176" fill="none"
+    stroke="#fff4c4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke-opacity="0.55" />
+
+  <!-- Crown finials -->
+  <circle cx="256" cy="116" r="17" fill="#ffe799" />
+  <circle cx="122" cy="171" r="13" fill="#ffe180" />
+  <circle cx="390" cy="171" r="13" fill="#f2ad1f" />
+
+  <!-- Center sapphire jewel -->
+  <path d="M256 238 L280 274 L256 310 L232 274 Z" fill="#fff3c4" />
+  <path d="M256 246 L273 274 L256 302 L239 274 Z" fill="url(#gem)" />
+  <path d="M256 246 L263 268 L249 268 Z" fill="#9eccff" fill-opacity="0.7" />
+
+  <!-- Side jewel accents -->
+  <circle cx="192" cy="284" r="9.5" fill="#fff1b8" fill-opacity="0.85" />
+  <circle cx="192" cy="284" r="5.5" fill="#1d51c1" />
+  <circle cx="320" cy="284" r="9.5" fill="#ffe085" fill-opacity="0.85" />
+  <circle cx="320" cy="284" r="5.5" fill="#163e99" />
+
+  <!-- Base band -->
+  <rect x="148" y="340" width="216" height="34" rx="17" fill="url(#goldBand)" />
+  <rect x="160" y="346" width="192" height="7" rx="3.5" fill="#fff5cc" fill-opacity="0.5" />
+</svg>

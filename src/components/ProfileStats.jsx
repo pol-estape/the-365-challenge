@@ -67,10 +67,12 @@ export default function ProfileStats({ stats }) {
         </div>
         <details>
           <summary className="cursor-pointer font-semibold text-accent">Valors per dia d’activitat</summary>
-          <table className="mt-2 w-full text-left tabular-nums">
-            <thead><tr><th>Data</th><th>Punts</th><th>Posició</th></tr></thead>
-            <tbody>{series.map((h) => <tr key={h.day}><td>{formatDate(h.day)}</td><td>{h.points}</td><td>{h.position}</td></tr>)}</tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="mt-2 w-full text-left tabular-nums">
+              <thead><tr><th scope="col">Data</th><th scope="col">Punts</th><th scope="col">Posició</th></tr></thead>
+              <tbody>{series.map((h) => <tr key={h.day}><td>{formatDate(h.day)}</td><td>{h.points}</td><td>{h.position}</td></tr>)}</tbody>
+            </table>
+          </div>
         </details>
       </>}
     </section>

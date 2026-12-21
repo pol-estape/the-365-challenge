@@ -58,12 +58,15 @@ export default function ChallengeDetailPage() {
         <div className="grid min-w-0 gap-5">
           {!duel && <section className="game-panel">
             <h2>Millors marques</h2>
-            {bests.filter((row) => row.challenge_id === challenge.id).map((row) =>
-              <div key={row.participant_id} className="game-actions">
-                <strong>{row.place}</strong>
-                <ParticipantLink person={participantById[row.participant_id]} />
-                <span className="ml-auto font-bold text-gold">{formatRecord(row.record, challenge.unit)}</span>
-              </div>)}
+            {(() => {
+              const rows = bests.filter((row) => row.challenge_id === challenge.id)
+              return rows.length ? rows.map((row) =>
+                <div key={row.participant_id} className="game-actions">
+                  <strong>{row.place}</strong>
+                  <ParticipantLink person={participantById[row.participant_id]} />
+                  <span className="ml-auto font-bold text-gold">{formatRecord(row.record, challenge.unit)}</span>
+                </div>) : <p className="text-muted">Encara no hi ha marques registrades.</p>
+            })()}
           </section>}
           <section className="panel min-w-0" aria-labelledby="evolucio">
             <h2 id="evolucio" className="border-b border-line px-5 py-4 font-display text-xl font-bold">Historial del repte</h2>

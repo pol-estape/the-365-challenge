@@ -26,8 +26,20 @@ export default function AuthProvider({ children }) {
     }
   }, [])
 
+  function requireOnline() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      throw Object.assign(new Error('Cal connexió a internet.'), { offline: true })
+    }
+  }
+
   if (configError) {
-    return <main className="panel mx-auto mt-12 max-w-md p-6" role="alert">No s’ha pogut iniciar Supabase. Revisa l’URL i la clau publicable de la configuració.</main>
+    return (
+      <main className="mx-auto max-w-md px-4 py-12">
+        <section className="panel p-6 text-sm" role="alert">
+          No s’ha pogut iniciar Supabase. Revisa l’URL i la clau publicable de la configuració.
+        </section>
+      </main>
+    )
   }
   if (user === undefined) {
     return <main className="p-8 text-center text-muted" role="status">Comprovant la sessió…</main>
@@ -37,12 +49,19 @@ export default function AuthProvider({ children }) {
   const value = {
     user,
     recovery,
-    signIn: (email, password) => check(auth.signInWithPassword({ email, password })),
+    signIn: (email, password) => {
+      requireOnline()
+      return check(auth.signInWithPassword({ email, password }))
+    },
     signOut: () => check(auth.signOut({ scope: 'local' })),
-    requestReset: (email) => check(auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + '/nova-contrasenya',
-    })),
+    requestReset: (email) => {
+      requireOnline()
+      return check(auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + '/nova-contrasenya',
+      }))
+    },
     async changePassword(password) {
+      requireOnline()
       await check(auth.updateUser({ password }))
       setRecovery(false)
     },

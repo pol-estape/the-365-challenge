@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { useCompetition } from '../hooks/useCompetition.js'
+import { useOnlineStatus } from '../hooks/usePwa.js'
 import { getSupabase } from '../services/supabase.js'
 
 export default function GameForm({ action, submit, children, run, params, extra }) {
-  const { season, saved } = useCompetition()
+  const { season, saved, connection } = useCompetition()
+  const online = useOnlineStatus()
+  const offline = !online || connection === 'offline'
   const [busy, setBusy] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
@@ -11,6 +14,10 @@ export default function GameForm({ action, submit, children, run, params, extra 
   async function send(event) {
     event.preventDefault()
     if (busy) return
+    if (offline) {
+      setError('Sense connexió: no pots registrar ni validar resultats oficials fins que recuperis internet.')
+      return
+    }
     const element = event.currentTarget
     const form = new FormData(element)
     setBusy(true)
@@ -32,10 +39,11 @@ export default function GameForm({ action, submit, children, run, params, extra 
 
   return (
     <form className="game-form" onSubmit={send} onChange={() => setSuccess(false)}>
-      <fieldset disabled={busy} className="grid gap-4">
+      {offline && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-900">Sense connexió: no pots registrar ni validar resultats oficials fins que recuperis internet.</p>}
+      <fieldset disabled={busy || offline} className="grid gap-4">
         {children}
         <div className="game-actions">
-          <button className="primary-button">{busy ? 'Desant…' : error ? 'Torna-ho a provar' : submit}</button>
+          <button type="submit" className="primary-button">{busy ? 'Desant…' : error ? 'Torna-ho a provar' : submit}</button>
         </div>
       </fieldset>
       {busy && extra}

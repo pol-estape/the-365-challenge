@@ -26,6 +26,7 @@ export default function HistoryPage() {
         <option value="duel_result">Duels completats</option>
       </select></label>
     </div>
+    <p className="mb-3 text-sm text-muted" role="status">{results.length === 1 ? '1 esdeveniment' : `${results.length} esdeveniments`}</p>
     <div className="panel"><ActivityList events={results} /></div>
     <Link to="/validacions?estat=all" className="text-link mt-4">Consulta tots els intents i duels</Link>
   </>

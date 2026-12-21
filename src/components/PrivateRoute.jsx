@@ -1,15 +1,18 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
+import { useOnlineStatus } from '../hooks/usePwa.js'
 import { CompetitionContext } from '../hooks/useCompetition.js'
 import { loadCompetition } from '../services/competition.js'
 import { watchCompetition } from '../services/realtime.js'
 import { getSupabase } from '../services/supabase.js'
 import { cleanUploads } from '../services/proofs.js'
+import ErrorBoundary from './ErrorBoundary.jsx'
 import SignOutButton from './SignOutButton.jsx'
 
 function Competition({ user }) {
   const navigate = useNavigate()
+  const online = useOnlineStatus()
   const storageKey = 'season:' + user.id
   const [year, setYear] = useState(() => {
     try {
@@ -46,8 +49,15 @@ function Competition({ user }) {
 
   const edition = result.competition?.season.year
   useEffect(() => {
-    if (edition) cleanUploads(edition).catch(() => {})
-  }, [edition])
+    if (edition && online) cleanUploads(edition).catch(() => {})
+  }, [edition, online])
+
+  useEffect(() => {
+    if (online && result.status === 'error') {
+      setResult({ status: 'loading' })
+      setAttempt((prev) => prev + 1)
+    }
+  }, [online, result.status])
 
   function selectYear(nextYear) {
     try {
@@ -64,9 +74,11 @@ function Competition({ user }) {
   if (result.status === 'ready') {
     return (
       <CompetitionContext.Provider value={{ ...result.competition, selectYear, connection, refresh: result.refresh, saved: result.saved }}>
-        <Suspense fallback={<p className="p-8 text-center" role="status">Carregant la competició…</p>}>
-          <Outlet />
-        </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={<p className="p-8 text-center" role="status">Carregant la competició…</p>}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </CompetitionContext.Provider>
     )
   }
@@ -78,7 +90,9 @@ function Competition({ user }) {
         {result.status === 'loading' ? <p role="status">Carregant la competició…</p> : (
           <>
             {result.status === 'error'
-              ? <p role="alert">No s’han pogut carregar les dades. Comprova la connexió i torna-ho a provar.</p>
+              ? <p role="alert">{online
+                ? 'No s’han pogut carregar les dades. Comprova la connexió i torna-ho a provar.'
+                : 'Estàs sense connexió a internet. Cal connexió per carregar les dades oficials de la competició.'}</p>
               : <p role="status">No tens cap competició disponible. Demana a l’administrador que comprovi el vincle del compte i la inscripció.</p>}
             <button type="button" className="primary-button" onClick={() => {
               setResult({ status: 'loading' })
@@ -97,8 +111,8 @@ function Competition({ user }) {
 
 export default function PrivateRoute() {
   const { user, recovery } = useAuth()
-  const { pathname, search } = useLocation()
-  if (!user) return <Navigate to="/login" state={{ from: pathname + search }} replace />
+  const { pathname, search, hash } = useLocation()
+  if (!user) return <Navigate to="/login" state={{ from: pathname + search + hash }} replace />
   if (recovery) return <Navigate to="/nova-contrasenya" replace />
   return <Competition key={user.id} user={user} />
 }

@@ -22,7 +22,7 @@ function ProposalForm() {
           {Object.entries(modes).map(([key, title]) => <option key={key} value={key}>{title}</option>)}
         </select></label>
         {mode !== 'duel' && <>
-          <label>Unitat de mesura<input required name="unit" placeholder="p. ex. segons o punts" /></label>
+          <label>Unitat de mesura<input required name="unit" placeholder="p. ex. punts, rep. o «time» (segons)" /></label>
           <label>Marca inicial<input required name="initial" type="number" step="any" min="0" /></label>
         </>}
       </div>

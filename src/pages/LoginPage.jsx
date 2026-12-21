@@ -2,6 +2,8 @@ import { ArrowLeft, ArrowRight, Crown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
+import { useOnlineStatus } from '../hooks/usePwa.js'
+import { InstallPrompt, OfflineNotice, UpdateBanner } from '../components/PwaControls.jsx'
 import SignOutButton from '../components/SignOutButton.jsx'
 
 const headings = {
@@ -17,6 +19,7 @@ const actions = {
 }
 
 function errorMessage(error, mode) {
+  if (error.offline) return 'Cal connexió a internet per connectar amb el servei.'
   if (error.status === 429) return 'Hi ha hagut massa intents. Torna-ho a provar d’aquí a uns minuts.'
   if (!error.status || error.status >= 500) return 'No s’ha pogut connectar amb el servei. Torna-ho a provar.'
   if (mode === 'login') return 'No s’ha pogut iniciar la sessió. Revisa el correu i la contrasenya.'
@@ -24,7 +27,7 @@ function errorMessage(error, mode) {
   return 'No s’ha pogut desar. Prova una contrasenya més segura i diferent de l’anterior o demana un altre enllaç.'
 }
 
-function AuthForm({ mode }) {
+function AuthForm({ mode, online }) {
   const { signIn, requestReset, changePassword } = useAuth()
   const navigate = useNavigate()
   const [pending, setPending] = useState(false)
@@ -81,7 +84,7 @@ function AuthForm({ mode }) {
         </label>
       )}
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
-      <button className="primary-button disabled:opacity-60" disabled={pending}>
+      <button type="submit" className="primary-button disabled:opacity-60" disabled={pending || !online}>
         {pending ? 'Un moment…' : actions[mode]} <ArrowRight size={17} aria-hidden="true" />
       </button>
     </form>
@@ -90,6 +93,7 @@ function AuthForm({ mode }) {
 
 export default function LoginPage({ mode = 'login' }) {
   const { user, recovery } = useAuth()
+  const online = useOnlineStatus()
   const { state } = useLocation()
   useEffect(() => {
     document.title = headings[mode] + ' · The 365 Challenge'
@@ -103,25 +107,30 @@ export default function LoginPage({ mode = 'login' }) {
 
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-8">
-      <section className="panel w-full max-w-md overflow-hidden">
-        <header className="page-heading border-b border-line p-6 sm:p-8">
-          <div className="flex items-center gap-3 font-extrabold">
-            <span className="brand-icon grid size-10 place-items-center rounded-xl"><Crown size={23} aria-hidden="true" /></span>
-            <span>The <span className="text-gold">365</span> Challenge</span>
+      <div className="w-full max-w-md">
+        <UpdateBanner />
+        <InstallPrompt />
+        {!online && <OfflineNotice message="Estàs sense connexió. Cal connexió a internet per iniciar la sessió o recuperar la contrasenya." />}
+        <section className="panel w-full overflow-hidden">
+          <header className="page-heading border-b border-line p-6 sm:p-8">
+            <div className="flex items-center gap-3 font-extrabold">
+              <span className="brand-icon grid size-10 place-items-center rounded-xl"><Crown size={23} aria-hidden="true" /></span>
+              <span>The <span className="text-gold">365</span> Challenge</span>
+            </div>
+            <h1 className="mt-6 text-3xl font-extrabold tracking-tight">{headings[mode]}</h1>
+          </header>
+          <div className="grid gap-5 p-6 sm:p-8">
+            {mode === 'reset' && !recovery ? (
+              <p role="alert">L’enllaç no és vàlid o ha caducat. Demana’n un altre i obre’l al mateix navegador.</p>
+            ) : <AuthForm key={mode} mode={mode} online={online} />}
+            {user ? <SignOutButton /> : mode === 'request' ? (
+              <Link to="/login" className="text-link"><ArrowLeft size={16} aria-hidden="true" /> Torna a l’inici de sessió</Link>
+            ) : (
+              <Link to="/recuperar" className="text-link">{mode === 'reset' ? 'Demana un altre enllaç' : 'Has oblidat la contrasenya?'}</Link>
+            )}
           </div>
-          <h1 className="mt-6 text-3xl font-extrabold tracking-tight">{headings[mode]}</h1>
-        </header>
-        <div className="grid gap-5 p-6 sm:p-8">
-          {mode === 'reset' && !recovery ? (
-            <p role="alert">L’enllaç no és vàlid o ha caducat. Demana’n un altre i obre’l al mateix navegador.</p>
-          ) : <AuthForm key={mode} mode={mode} />}
-          {user ? <SignOutButton /> : mode === 'request' ? (
-            <Link to="/login" className="text-link"><ArrowLeft size={16} aria-hidden="true" /> Torna a l’inici de sessió</Link>
-          ) : (
-            <Link to="/recuperar" className="text-link">{mode === 'reset' ? 'Demana un altre enllaç' : 'Has oblidat la contrasenya?'}</Link>
-          )}
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
   )
 }

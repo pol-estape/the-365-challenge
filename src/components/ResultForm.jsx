@@ -61,7 +61,7 @@ export default function ResultForm({ challenge, duel }) {
       <fieldset>
         <legend>Qui ho ha presenciat?</legend>
         <p className="my-2 text-muted">Cal almenys un testimoni neutral o una prova. Pots combinar-los.</p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid gap-2 min-[360px]:grid-cols-2">
           {participants.filter((p) => !excluded.includes(p.id)).map((p) =>
             <label key={p.id}><input type="checkbox" name="witness" value={p.id} />{p.name}</label>)}
         </div>
@@ -71,10 +71,13 @@ export default function ResultForm({ challenge, duel }) {
           onChange={(e) => { setFiles([...files, ...e.target.files]); e.target.value = '' }} />
       </label>
       <p className="text-muted">JPEG, PNG o WebP fins a 2 MB després de comprimir. MP4 o WebM fins a 20 MB. Recomanem 720p. Si pesa més, afegeix un enllaç.</p>
-      {files.map((file, i) => <div key={i} className="game-actions">
+      {files.map((file, i) => <div key={`${file.name}-${file.size}-${file.lastModified}-${i}`} className="game-actions">
         {file.name} · {(file.size / 1048576).toFixed(2)} MB
         <button type="button" className="text-link" onClick={() => setFiles(files.filter((_, n) => n !== i))}>Treu el fitxer</button>
       </div>)}
+      {files.length + links.filter((url) => url.trim()).length > 5 && (
+        <p role="alert" className="font-semibold text-red-800">Has seleccionat més de cinc proves. Treu-ne alguna abans d’enviar.</p>
+      )}
       {links.map((url, i) => <label key={i}>Enllaç extern {i+1}
         <input type="url" value={url} placeholder="https://…" onChange={(e) => setLinks(links.map((v, n) => i === n ? e.target.value : v))} />
       </label>)}
