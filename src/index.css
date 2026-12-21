@@ -41,6 +41,46 @@
 }
 
 @layer components {
+  .game-panel {
+    @apply grid min-w-0 gap-4 rounded-2xl border border-line bg-panel p-5 text-sm wrap-anywhere sm:p-6;
+  }
+
+  .game-panel h2 {
+    @apply font-display text-xl font-bold;
+  }
+
+  .game-form {
+    @apply grid min-w-0 gap-4 text-sm;
+  }
+
+  .game-form label, .game-form legend {
+    @apply min-w-0 font-semibold;
+  }
+
+  .game-form :is(input:not([type=checkbox]), textarea, select) {
+    @apply mt-1.5 block min-w-0 w-full rounded-lg border border-slate-300 bg-panel p-2.5 font-normal;
+  }
+
+  .game-form input[type=checkbox] {
+    @apply mr-2 size-4 align-middle accent-accent;
+  }
+
+  .game-form fieldset {
+    @apply min-w-0;
+  }
+
+  .game-form button:disabled, button:disabled {
+    @apply opacity-55;
+  }
+
+  .game-actions {
+    @apply flex flex-wrap items-center gap-4;
+  }
+
+  .panel, .page-heading {
+    overflow-wrap: anywhere;
+  }
+
   .brand-icon {
     color: #623704;
     background: linear-gradient(145deg, #ffe696, var(--color-honey) 85%);

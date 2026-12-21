@@ -1,4 +1,4 @@
--- Només en una base local de proves amb les dues migracions i seed.sql.
+-- Només en una base local de proves amb les tres migracions i seed.sql.
 -- Les identitats i canvis de prova es descarten al final.
 begin;
 
@@ -36,7 +36,7 @@ begin
      or exists (select from public.season_scores where season_year = 2027)
      or (select count(*) from public.attempts) <> 16
      or (select count(*) from public.validations) <> 15
-     or (select sum(points) from public.season_scores) is distinct from 2800 then
+     or (select sum(points) from public.season_scores) is distinct from 364 then
     raise exception 'Permisos o puntuació incorrectes per a l’administrador';
   end if;
 end $$;
@@ -51,8 +51,8 @@ begin
      or (select role from public.my_competitions where year = 2026) is distinct from 'participant'
      or (select count(*) from public.attempts) <> 14
      or (select count(*) from public.validations) <> 14
-     or (select count(*) from public.challenge_activity where is_conquest) <> 13
-     or (select sum(points) from public.season_scores where season_year = 2026) is distinct from 2800 then
+     or (select count(*) from public.challenge_activity where is_conquest) <> 12
+     or (select sum(points) from public.season_scores where season_year = 2026) is distinct from 364 then
     raise exception 'Permisos o puntuació incorrectes per al participant';
   end if;
 

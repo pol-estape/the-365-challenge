@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
 import { CompetitionContext } from '../hooks/useCompetition.js'
 import { loadCompetition } from '../services/competition.js'
+import { cleanUploads } from '../services/proofs.js'
 import SignOutButton from './SignOutButton.jsx'
 
 function Competition({ user }) {
@@ -29,6 +30,16 @@ function Competition({ user }) {
     return () => controller.abort()
   }, [year, attempt])
 
+  const edition = result.competition?.season.year
+  useEffect(() => {
+    if (edition) cleanUploads(edition).catch(() => {})
+  }, [edition])
+
+  function refresh() {
+    setResult({ status: 'loading' })
+    setAttempt((value) => value + 1)
+  }
+
   function selectYear(nextYear) {
     try {
       sessionStorage.setItem(storageKey, nextYear)
@@ -43,7 +54,7 @@ function Competition({ user }) {
 
   if (result.status === 'ready') {
     return (
-      <CompetitionContext.Provider value={{ ...result.competition, selectYear }}>
+      <CompetitionContext.Provider value={{ ...result.competition, selectYear, refresh }}>
         <Suspense fallback={<p className="p-8 text-center" role="status">Carregant la competició…</p>}>
           <Outlet />
         </Suspense>

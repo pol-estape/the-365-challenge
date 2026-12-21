@@ -6,12 +6,12 @@ import StatCard from '../components/StatCard.jsx'
 import { useCompetition } from '../hooks/useCompetition.js'
 
 function Leaderboard() {
-  const { leaderboard } = useCompetition()
+  const { leaderboard, season } = useCompetition()
   return (
     <section className="panel min-w-0" aria-labelledby="classificacio">
       <header className="flex items-center gap-3 p-4 sm:px-5 sm:py-4.5">
         <span className="icon-tile size-9"><Trophy size={18} aria-hidden="true" /></span>
-        <h2 id="classificacio" className="font-display text-lg font-bold sm:text-xl">Classificació general</h2>
+        <h2 id="classificacio" className="font-display text-lg font-bold sm:text-xl">Classificació {season.closed ? 'final' : 'general'}</h2>
       </header>
       <table className="w-full border-collapse text-sm" aria-labelledby="classificacio">
         <thead className="border-y border-line bg-field text-[10px] tracking-wide text-muted uppercase sm:text-[11px]">
@@ -34,11 +34,14 @@ function Leaderboard() {
                 <span className="inline-flex items-center gap-1.5"><Crown size={15} aria-hidden="true" className="hidden fill-honey text-amber-700 sm:block" />{person.crowns}</span>
               </td>
               <td className="hidden px-2 py-3 text-center text-muted tabular-nums sm:table-cell">{person.conquests}</td>
-              <td className="py-3 pr-3 pl-2 text-right font-bold tabular-nums sm:pr-5">{person.points}</td>
+              <td className="py-3 pr-3 pl-2 text-right font-bold tabular-nums sm:pr-5">{person.points}
+                <span className="block text-xs font-normal whitespace-nowrap text-muted">{person.permanent} + {person.provisional}</span>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <p className="border-t border-line p-4 text-xs text-muted">Punts permanents + {season.closed ? 'punts de tancament' : 'punts provisionals'}. Obre un perfil per veure’n el detall.</p>
     </section>
   )
 }
