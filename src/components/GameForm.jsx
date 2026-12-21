@@ -3,29 +3,35 @@ import { useCompetition } from '../hooks/useCompetition.js'
 import { getSupabase } from '../services/supabase.js'
 
 export default function GameForm({ action, submit, children, run, params, extra }) {
-  const { season, refresh } = useCompetition()
+  const { season, saved } = useCompetition()
   const [busy, setBusy] = useState(false)
+  const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
 
   async function send(event) {
     event.preventDefault()
     if (busy) return
-    const form = new FormData(event.currentTarget)
+    const element = event.currentTarget
+    const form = new FormData(element)
     setBusy(true)
+    setSuccess(false)
     setError('')
     try {
       if (run) await run(form)
       else await getSupabase().rpc(action, { y: season.year, ...params(form) }).throwOnError()
-      refresh()
+      element.reset()
+      setSuccess(true)
+      saved()
     } catch (err) {
-      setBusy(false)
       setError(err.name === 'AbortError' ? 'Pujada cancel·lada.' : err.code === 'P0001' || (!err.code && err instanceof Error)
         ? err.message : 'No s’ha pogut desar. Revisa les dades i torna-ho a provar.')
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
-    <form className="game-form" onSubmit={send}>
+    <form className="game-form" onSubmit={send} onChange={() => setSuccess(false)}>
       <fieldset disabled={busy} className="grid gap-4">
         {children}
         <div className="game-actions">
@@ -33,6 +39,7 @@ export default function GameForm({ action, submit, children, run, params, extra 
         </div>
       </fieldset>
       {busy && extra}
+      {success && <p role="status" className="font-semibold text-emerald-800">{run ? 'Resultat enviat a validar.' : 'Canvis desats.'}</p>}
       {error && <p role="alert" className="font-semibold text-red-800">{error}</p>}
     </form>
   )

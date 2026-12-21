@@ -31,6 +31,9 @@ export default function ResultForm({ challenge, duel }) {
       mark: form.get('mark'), comments: form.get('comments'), duel: duel?.id ?? null,
       outcome: form.get('outcome'), witnesses, links: urls,
     }, files, controller.current.signal, setProgress)
+    requestId.current = null
+    setFiles([])
+    setLinks([''])
   }
 
   return (

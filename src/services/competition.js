@@ -46,7 +46,7 @@ export function listAttempts(year, signal) {
 }
 
 export function listActivity(year, { conquestsOnly = false, signal } = {}) {
-  const query = forSeason('challenge_activity', year)
+  const query = forSeason('season_activity', year)
     .order('occurred_at', { ascending: false })
     .order('id', { ascending: false })
   if (conquestsOnly) query.eq('is_conquest', true)
@@ -61,23 +61,62 @@ function indexById(rows) {
   return Object.fromEntries(rows.map((item) => [item.id, item]))
 }
 
-export async function loadCompetition(selectedYear, signal) {
-  const seasons = await listSeasons(signal)
-  if (!seasons.length) return null
+const official = ['challenges', 'events', 'scores', 'bests']
+const affected = {
+  proposals: ['proposals'],
+  challenges: official,
+  attempts: ['attempts'],
+  reviews: ['attempts'],
+  validations: ['attempts', ...official],
+  duels: ['duels'],
+}
 
-  const edition = seasons.find(({ year }) => year === selectedYear) ?? seasons[0]
-  const { year } = edition
-  const [members, challenges, categories, events, scores, attempts, proposals, duels, bests] = await Promise.all([
-    listParticipants(year, signal),
-    listChallenges(year, signal),
-    listCategories(signal),
-    listActivity(year, { signal }),
-    listScores(year, signal),
-    listAttempts(year, signal),
-    read(forSeason('proposals', year).order('id'), signal),
-    read(forSeason('duel_schedule', year).order('requested_at').order('id'), signal),
-    read(forSeason('personal_bests', year).order('challenge_id').order('place').order('participant_id'), signal),
+const queries = {
+  members: listParticipants,
+  challenges: listChallenges,
+  categories: (_, signal) => listCategories(signal),
+  events: (year, signal) => listActivity(year, { signal }),
+  scores: listScores,
+  attempts: listAttempts,
+  proposals: (year, signal) => read(forSeason('proposals', year).order('id'), signal),
+  duels: (year, signal) => read(forSeason('duel_schedule', year).order('requested_at').order('id'), signal),
+  bests: (year, signal) => read(forSeason('personal_bests', year).order('challenge_id').order('place').order('participant_id'), signal),
+}
+
+function listRevisions(year, signal) {
+  return read(forSeason('competition_changes', year, 'source,revision').order('source'), signal)
+}
+
+const api = { listSeasons, listRevisions, queries }
+
+export async function loadCompetition(selectedYear, signal, previous, force = false, source = api) {
+  const [seasons, changes] = await Promise.all([
+    source.listSeasons(signal),
+    previous && source.listRevisions(selectedYear, signal),
   ])
+  const edition = seasons.find(({ year }) => year === selectedYear) ?? (previous ? null : seasons[0])
+  if (!edition) return null
+
+  // Llegim les revisions abans de les vistes. Un avís durant la càrrega
+  // quedarà pendent i mai donarà per llegit un canvi posterior.
+  const { year } = edition
+  const revisions = new Map((changes || await source.listRevisions(year, signal)).map((r) => [r.source, r.revision]))
+  const changed = [...revisions.keys()].filter((key) => previous?.revisions.get(key) !== revisions.get(key))
+  const full = force || !previous || changed.includes('season_participants') ||
+    previous.competition.role !== edition.role || previous.competition.me.id !== edition.participant_id ||
+    previous.competition.season.today !== edition.today
+  if (!full && !changed.length && JSON.stringify(seasons) === JSON.stringify(previous.competition.seasons)) return previous
+  const keys = full ? Object.keys(source.queries) : new Set(changed.flatMap((key) => affected[key] ?? []))
+  const rows = { ...previous?.rows }
+  await Promise.all(Array.from(keys, async (key) => {
+    rows[key] = await source.queries[key](year, signal)
+  }))
+  return { rows, revisions, competition: buildCompetition(seasons, edition, rows) }
+}
+
+function buildCompetition(seasons, edition, rows) {
+  const { year } = edition
+  const { members, challenges, categories, events, scores, attempts, proposals, duels, bests } = rows
 
   const participants = members.map(({ participant }) => participant)
   const participantById = indexById(participants)
@@ -91,7 +130,7 @@ export async function loadCompetition(selectedYear, signal) {
     initialRecord: row.initial_record,
   }))
   const challengeById = indexById(currentChallenges)
-  const activity = events.map((row) => ({
+  const activity = [...new Map(events.map((row) => [row.id, row])).values()].map((row) => ({
     ...row,
     date: row.occurred_at,
     participantId: row.participant_id,
@@ -104,7 +143,10 @@ export async function loadCompetition(selectedYear, signal) {
   // No publiquem una instantània parcial si canvien els permisos durant la càrrega.
   if (participants.length !== scores.length || !Object.hasOwn(participantById, edition.participant_id) ||
       currentChallenges.some((c) => !participantById[c.ownerId] || !participantById[c.championId] || !categoryById[c.categoryId]) ||
-      activity.some((e) => !challengeById[e.challengeId] || !participantById[e.participantId] || !participantById[e.previousChampionId]) ||
+      scores.some((s) => !participantById[s.participant_id] || !s.position) ||
+      activity.some((e) => !challengeById[e.challengeId] || !participantById[e.participantId] ||
+        (e.crown_changed && !participantById[e.previousChampionId]) || (e.rival_id && !participantById[e.rival_id])) ||
+      proposals.some((p) => !participantById[p.owner_id] || !categoryById[p.category_id]) ||
       [...attempts, ...duels, ...bests].some((row) => !challengeById[row.challenge_id])) {
     throw new Error('Dades incompletes de la competició.')
   }
