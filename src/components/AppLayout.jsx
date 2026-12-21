@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { BookOpen, CalendarDays, ChevronRight, Crown, History, LayoutDashboard, Swords, Users } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
-import { season } from '../data/competition.js'
-import { challengeById, participantById } from '../utils/competition.js'
+import { Avatar } from './Avatar.jsx'
+import SignOutButton from './SignOutButton.jsx'
+import { useCompetition } from '../hooks/useCompetition.js'
 
 const navigation = [
   { to: '/', label: 'Tauler', icon: LayoutDashboard },
@@ -37,6 +38,7 @@ function Brand() {
 }
 
 export default function AppLayout() {
+  const { season, seasons, selectYear, me, role, participantById, challengeById } = useCompetition()
   const { pathname } = useLocation()
   const { challengeId, participantId } = useParams()
   const activeSection = navigation.find(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
@@ -67,13 +69,13 @@ export default function AppLayout() {
           <span className="icon-tile size-9"><CalendarDays size={17} aria-hidden="true" /></span>
           <div className="min-w-0">
             <p className="text-xs font-bold">Temporada {season.year}</p>
-            <p className="mt-0.5 text-xs text-muted">Gener – desembre</p>
+            <p className="mt-0.5 text-xs text-muted">{new Date(season.startsOn).toLocaleDateString('ca', { timeZone: 'UTC' })} – {new Date(season.endsOn).toLocaleDateString('ca', { timeZone: 'UTC' })}</p>
           </div>
         </div>
       </aside>
 
       <header className="border-b border-line bg-sidebar">
-        <div className="mx-auto flex h-16 max-w-[1520px] items-center justify-between gap-2 px-4 sm:gap-5 sm:px-7 lg:px-8">
+        <div className="mx-auto flex min-h-16 max-w-[1520px] flex-wrap py-2 items-center justify-between gap-2 px-4 sm:gap-5 sm:px-7 lg:px-8">
           <div className="lg:hidden"><Brand /></div>
           <div className="hidden min-w-0 items-center gap-2 text-sm lg:flex">
             {activeSection && <activeSection.icon size={16} aria-hidden="true" className="shrink-0 text-muted" />}
@@ -85,12 +87,29 @@ export default function AppLayout() {
               </>
             ) : <span className="font-semibold">{pageTitle}</span>}
           </div>
-          <span className="season-pill shrink-0"><span aria-hidden="true" />Temporada {season.year}</span>
+          <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
+            {seasons.length > 1 ? (
+              <select aria-label="Temporada" className="field p-2 text-sm" value={season.year}
+                onChange={(event) => selectYear(Number(event.target.value))}>
+                {seasons.map(({ year }) => <option key={year} value={year}>{year}</option>)}
+              </select>
+            ) : <span className="season-pill max-sm:hidden" aria-label={`Temporada ${season.year}`}><span aria-hidden="true" />Temporada {season.year}</span>}
+            <Link to={`/participants/${me.id}`} className="flex min-w-0 items-center gap-2 hover:text-accent" aria-label={`El meu perfil, ${me.name}`}>
+              <Avatar person={me} className="size-9" />
+              <span className="hidden min-w-0 min-[390px]:block">
+                <span className="block truncate text-sm font-bold">{me.name}</span>
+                <span className="block text-xs text-muted">{role === 'admin' ? 'Administrador' : 'Participant'}</span>
+              </span>
+            </Link>
+            <SignOutButton />
+          </div>
         </div>
       </header>
 
       <main id="contingut" tabIndex={-1} ref={mainRef} className="mx-auto max-w-[1520px] px-4 pt-6 pb-26 outline-none sm:px-7 lg:px-8 lg:pt-8 lg:pb-10">
-        <Outlet />
+        <Suspense fallback={<p role="status">Carregant la pàgina…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <div className="mobile-bar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-sidebar px-2 pt-2 lg:hidden">

@@ -2,7 +2,6 @@ import { createClient } from '@supabase/supabase-js'
 
 let client
 
-// Les pàgines amb dades fictícies no necessiten configuració ni connexió.
 export function getSupabase() {
   if (client) return client
 
@@ -12,6 +11,13 @@ export function getSupabase() {
     throw new Error('Configura l’URL i la clau publicable de Supabase a .env.local.')
   }
 
-  client = createClient(url, key)
+  client = createClient(url, key, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      flowType: 'pkce',
+    },
+  })
   return client
 }

@@ -3,10 +3,11 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { ParticipantLink } from '../components/Avatar.jsx'
 import PageHeading from '../components/PageHeading.jsx'
-import { participants } from '../data/competition.js'
-import { challengeById, conquestHistory, formatDate, formatRecord, participantById } from '../utils/competition.js'
+import { useCompetition } from '../hooks/useCompetition.js'
+import { formatDate, formatRecord } from '../utils/competition.js'
 
 export default function HistoryPage() {
+  const { participants, challengeById, conquestHistory, participantById } = useCompetition()
   const [participantId, setParticipantId] = useState('')
   const results = participantId ? conquestHistory.filter((event) => event.participantId === participantId) : conquestHistory
 
@@ -50,15 +51,15 @@ export default function HistoryPage() {
                   </div>
                 </div>
                 <div className="text-sm md:text-right">
-                  <p className="text-xs text-muted">Nou rècord</p>
-                  <p className="mt-0.5 font-bold text-gold tabular-nums">{formatRecord(event.record, challenge.unit)}</p>
-                  <p className="mt-0.5 text-xs text-muted">Abans {formatRecord(event.previousRecord, challenge.unit)}</p>
+                  <p className="text-xs text-muted">{challenge.kind === 'duel' ? 'Resultat' : 'Nou rècord'}</p>
+                  <p className="mt-0.5 font-bold text-gold tabular-nums">{challenge.kind === 'duel' ? 'Victòria' : formatRecord(event.record, challenge.unit)}</p>
+                  {challenge.kind !== 'duel' && <p className="mt-0.5 text-xs text-muted">Abans {formatRecord(event.previousRecord, challenge.unit)}</p>}
                 </div>
               </li>
             )
           })}
         </ol>
-      ) : <p className="panel p-6 text-muted">Aquest participant encara no ha conquerit cap corona.</p>}
+      ) : <p className="panel p-6 text-muted">{participantId ? 'Aquest participant encara no ha conquerit cap corona.' : 'Encara no hi ha conquestes.'}</p>}
     </>
   )
 }

@@ -1,27 +1,39 @@
+import { lazy } from 'react'
 import { Route, Routes } from 'react-router'
-import AppLayout from './components/AppLayout.jsx'
-import ChallengeDetailPage from './pages/ChallengeDetailPage.jsx'
-import ChallengesPage from './pages/ChallengesPage.jsx'
-import HistoryPage from './pages/HistoryPage.jsx'
-import HomePage from './pages/HomePage.jsx'
-import NotFoundPage from './pages/NotFoundPage.jsx'
-import ParticipantDetailPage from './pages/ParticipantDetailPage.jsx'
-import ParticipantsPage from './pages/ParticipantsPage.jsx'
-import RulesPage from './pages/RulesPage.jsx'
+import AuthProvider from './components/AuthProvider.jsx'
+import PrivateRoute from './components/PrivateRoute.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+
+const AppLayout = lazy(() => import('./components/AppLayout.jsx'))
+const ChallengeDetailPage = lazy(() => import('./pages/ChallengeDetailPage.jsx'))
+const ChallengesPage = lazy(() => import('./pages/ChallengesPage.jsx'))
+const HistoryPage = lazy(() => import('./pages/HistoryPage.jsx'))
+const HomePage = lazy(() => import('./pages/HomePage.jsx'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'))
+const ParticipantDetailPage = lazy(() => import('./pages/ParticipantDetailPage.jsx'))
+const ParticipantsPage = lazy(() => import('./pages/ParticipantsPage.jsx'))
+const RulesPage = lazy(() => import('./pages/RulesPage.jsx'))
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<HomePage />} />
-        <Route path="reptes" element={<ChallengesPage />} />
-        <Route path="reptes/:challengeId" element={<ChallengeDetailPage />} />
-        <Route path="participants" element={<ParticipantsPage />} />
-        <Route path="participants/:participantId" element={<ParticipantDetailPage />} />
-        <Route path="historial" element={<HistoryPage />} />
-        <Route path="reglament" element={<RulesPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+    <AuthProvider>
+      <Routes>
+        <Route path="login" element={<LoginPage />} />
+        <Route path="recuperar" element={<LoginPage mode="request" />} />
+        <Route path="nova-contrasenya" element={<LoginPage mode="reset" />} />
+        <Route element={<PrivateRoute />}>
+          <Route element={<AppLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path="reptes" element={<ChallengesPage />} />
+            <Route path="reptes/:challengeId" element={<ChallengeDetailPage />} />
+            <Route path="participants" element={<ParticipantsPage />} />
+            <Route path="participants/:participantId" element={<ParticipantDetailPage />} />
+            <Route path="historial" element={<HistoryPage />} />
+            <Route path="reglament" element={<RulesPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Route>
+      </Routes>
+    </AuthProvider>
   )
 }

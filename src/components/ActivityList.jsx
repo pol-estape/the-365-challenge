@@ -1,8 +1,10 @@
 import { Crown, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router'
-import { challengeById, formatDate, formatRecord, participantById } from '../utils/competition.js'
+import { useCompetition } from '../hooks/useCompetition.js'
+import { formatDate, formatRecord } from '../utils/competition.js'
 
 export default function ActivityList({ events, emptyMessage = 'Encara no hi ha activitat.' }) {
+  const { participantById, challengeById } = useCompetition()
   if (!events.length) return <p className="px-5 py-6 text-sm text-muted">{emptyMessage}</p>
 
   return (

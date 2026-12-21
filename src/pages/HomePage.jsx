@@ -3,9 +3,10 @@ import { Link } from 'react-router'
 import ActivityList from '../components/ActivityList.jsx'
 import { ParticipantLink } from '../components/Avatar.jsx'
 import StatCard from '../components/StatCard.jsx'
-import { activity, conquestHistory, currentChallenges, leaderboard } from '../utils/competition.js'
+import { useCompetition } from '../hooks/useCompetition.js'
 
 function Leaderboard() {
+  const { leaderboard } = useCompetition()
   return (
     <section className="panel min-w-0" aria-labelledby="classificacio">
       <header className="flex items-center gap-3 p-4 sm:px-5 sm:py-4.5">
@@ -43,6 +44,7 @@ function Leaderboard() {
 }
 
 export default function HomePage() {
+  const { activity, conquestHistory, currentChallenges, leaderboard } = useCompetition()
   return (
     <>
       <section className="hero relative overflow-hidden rounded-2xl border" aria-labelledby="hero-title">
