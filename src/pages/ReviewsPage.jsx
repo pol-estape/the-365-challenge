@@ -9,7 +9,9 @@ export default function ReviewsPage() {
   const [params, setParams] = useSearchParams()
   const filter = params.get('estat') || 'pending'
   const challenge = params.get('repte') || ''
+  const attempt = params.get('intent')
   const list = results.filter((r) => {
+    if (attempt && attempt !== r.id) return false
     if (challenge && challenge !== r.challenge_id) return false
     if (filter === 'all') return true
     if (['witness', 'proof', 'duel'].includes(filter)) {
@@ -24,6 +26,7 @@ export default function ReviewsPage() {
   return (
     <>
       <PageHeading icon={ShieldCheck} title="Validacions" description="Consulta els resultats i revisa els que has presenciat o que inclouen proves." />
+      {attempt && <button className="text-link mb-4" onClick={() => setParams({ estat: 'all', repte: challenge })}>Mostra tots els intents del repte</button>}
       <div className="game-form mb-5 items-end sm:grid-cols-[1fr_1fr_auto]">
         <label>Mostra<select value={filter} onChange={(e) => setParams({ estat: e.target.value, repte: challenge })}>
           <option value="pending">Pendents de validació</option>

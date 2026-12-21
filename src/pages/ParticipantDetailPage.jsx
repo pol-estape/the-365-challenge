@@ -1,10 +1,14 @@
 import { ArrowLeft, ChevronRight, Crown, Flag, Medal, Trophy } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { useEffect } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
 import { Avatar } from '../components/Avatar.jsx'
 import StatCard from '../components/StatCard.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 import { useCompetition } from '../hooks/useCompetition.js'
 import { formatRecord } from '../utils/competition.js'
+import { personalStats } from '../utils/statistics.js'
+import TrophyRoom from '../components/TrophyRoom.jsx'
+import ProfileStats from '../components/ProfileStats.jsx'
 
 function ProfileChallenges({ title, icon: Icon, challenges, emptyMessage }) {
   return (
@@ -30,12 +34,19 @@ function ProfileChallenges({ title, icon: Icon, challenges, emptyMessage }) {
 }
 
 export default function ParticipantDetailPage() {
-  const { currentChallenges, leaderboard, season, conquestHistory, challengeById } = useCompetition()
+  const competition = useCompetition()
+  const { currentChallenges, leaderboard, season, conquestHistory, challengeById } = competition
+  const { hash } = useLocation()
   const { participantId } = useParams()
+  useEffect(() => {
+    if (hash === '#trofeus') document.getElementById('trofeus')?.scrollIntoView()
+  }, [hash, participantId])
   const person = leaderboard.find(({ id }) => id === participantId)
   if (!person) return <NotFoundPage title="No hem trobat aquest participant" to="/participants" label="Torna als participants" />
 
   const owned = currentChallenges.filter(({ ownerId }) => ownerId === person.id)
+  const stats = personalStats(competition, person.id)
+  const bests = stats.bests.map((best) => ({ ...challengeById[best.challenge_id], record: best.record }))
   const crowned = currentChallenges.filter(({ championId }) => championId === person.id)
   const conquered = conquestHistory.filter((e) => e.participantId === person.id).map((e) => challengeById[e.challengeId])
 
@@ -51,6 +62,10 @@ export default function ParticipantDetailPage() {
           </div>
         </div>
         <p className="mt-4 max-w-xl leading-relaxed text-muted">{person.bio}</p>
+        <div className="game-actions mt-4">
+          <a className="text-link" href="#trofeus"><Medal size={16} /> Sala de trofeus</a>
+          <Link className="text-link" to={`/rivalitats?participant=${person.id}`}>Compara participants</Link>
+        </div>
       </header>
       <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         <StatCard icon={Medal} tone="violet" label="Posició" value={person.position} />
@@ -63,11 +78,14 @@ export default function ParticipantDetailPage() {
         <StatCard icon={Crown} label="Corones alienes" value={person.other_crowns} />
       </dl>
       <p className="mb-5 text-sm text-muted">Bonificacions de tres reptes · {person.bonuses} × 5 punts. Segons llocs en reptes aliens · {person.seconds} × 2 punts.</p>
+      <ProfileStats key={person.id} stats={stats} />
       <div className="grid items-start gap-5 md:grid-cols-2">
+        <ProfileChallenges icon={Trophy} title="Millors marques personals" challenges={bests} emptyMessage="Encara no té marques oficials." />
         <ProfileChallenges icon={Flag} title="Conquestes" challenges={conquered} emptyMessage="Encara no ha superat cap propietari." />
         <ProfileChallenges icon={Crown} title="Corones vigents" challenges={crowned} emptyMessage="Ara mateix no té cap corona." />
         <ProfileChallenges icon={Flag} title="Reptes proposats" challenges={owned} emptyMessage="Encara no ha proposat cap repte." />
       </div>
+      {stats.medals && <TrophyRoom medals={stats.medals} own={owned.length} />}
     </>
   )
 }

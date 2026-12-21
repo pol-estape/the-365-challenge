@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef } from 'react'
-import { ShieldCheck, Settings } from 'lucide-react'
+import { Bell, ShieldCheck, Settings, Trophy, UsersRound } from 'lucide-react'
 import { BookOpen, CalendarDays, ChevronRight, Crown, History, LayoutDashboard, Swords, Users } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
 import { Avatar } from './Avatar.jsx'
@@ -11,7 +11,9 @@ const navigation = [
   { to: '/reptes', label: 'Reptes', icon: Swords },
   { to: '/validacions', label: 'Validacions', icon: ShieldCheck },
   { to: '/participants', label: 'Participants', icon: Users },
+  { to: '/rivalitats', label: 'Rivalitats', icon: UsersRound, desktop: true },
   { to: '/historial', label: 'Historial', icon: History },
+  { to: '/palmares', label: 'Palmarès', icon: Trophy, desktop: true },
   { to: '/reglament', label: 'Reglament', icon: BookOpen },
   { to: '/administracio', label: 'Administració', icon: Settings, admin: true },
 ]
@@ -27,7 +29,7 @@ function Navigation({ mobile = false }) {
   const { role } = useCompetition()
   return (
     <nav aria-label="Navegació principal" className={mobile ? 'flex justify-evenly overflow-x-auto' : 'grid gap-1.5'}>
-      {navigation.filter((item) => (!item.admin || role === 'admin') && (!mobile || !item.admin)).map(({ to, label, icon: Icon }) => (
+      {navigation.filter((item) => (!item.admin || role === 'admin') && (!mobile || (!item.admin && !item.desktop))).map(({ to, label, icon: Icon }) => (
         <NavLink key={to} to={to} end={to === '/'} className={mobile ? 'nav-mobile' : 'nav-desktop'}>
           <Icon aria-hidden="true" size={mobile ? 18 : 19} />
           {mobile && to === '/validacions' ? 'Validar' : mobile && to === '/participants' ? 'Grup' : label}
@@ -49,14 +51,15 @@ function Brand() {
 }
 
 export default function AppLayout() {
-  const { season, seasons, selectYear, me, role, participantById, challengeById, connection } = useCompetition()
+  const { season, seasons, selectYear, me, role, participantById, challengeById, connection, notifications } = useCompetition()
+  const unread = notifications.filter((n) => !n.read_at).length
   const { pathname } = useLocation()
   const { challengeId, participantId } = useParams()
   const activeSection = navigation.find(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
   const challenge = Object.hasOwn(challengeById, challengeId) ? challengeById[challengeId] : undefined
   const participant = Object.hasOwn(participantById, participantId) ? participantById[participantId] : undefined
   const detailTitle = challenge?.title ?? participant?.name
-  const pageTitle = detailTitle ?? activeSection?.label ?? 'Pàgina desconeguda'
+  const pageTitle = detailTitle ?? activeSection?.label ?? (pathname === '/notificacions' ? 'Notificacions' : 'Pàgina desconeguda')
   const mainRef = useRef(null)
   const previousPath = useRef(pathname)
 
@@ -72,7 +75,7 @@ export default function AppLayout() {
   return (
     <div className="min-h-dvh lg:pl-58">
       <a href="#contingut" className="skip-link">Ves al contingut</a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-58 flex-col border-r border-line bg-sidebar px-5 pt-6 pb-5 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-58 flex-col overflow-y-auto border-r border-line bg-sidebar px-5 pt-6 pb-5 lg:flex">
         <Brand />
         <p className="mt-12 mb-3 px-3 text-[10px] font-bold tracking-[0.17em] text-muted uppercase">Competició</p>
         <Navigation />
@@ -111,9 +114,13 @@ export default function AppLayout() {
                 {seasons.map(({ year }) => <option key={year} value={year}>{year}</option>)}
               </select>
             ) : <span className="season-pill max-sm:hidden" aria-label={`Temporada ${season.year}`}><span aria-hidden="true" />Temporada {season.year}</span>}
+            <Link to="/notificacions" className="arrow-link relative" aria-label={`Notificacions, ${unread} sense llegir`}>
+              <Bell size={20} aria-hidden="true" />
+              {unread > 0 && <span className="absolute -top-1 -right-1 rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">{unread}</span>}
+            </Link>
             <Link to={`/participants/${me.id}`} className="flex min-w-0 items-center gap-2 hover:text-accent" aria-label={`El meu perfil, ${me.name}`}>
               <Avatar person={me} className="size-9" />
-              <span className="hidden min-w-0 min-[390px]:block">
+              <span className="hidden min-w-0 sm:block">
                 <span className="block truncate text-sm font-bold">{me.name}</span>
                 <span className="block text-xs text-muted">{role === 'admin' ? 'Administrador' : 'Participant'}</span>
               </span>
