@@ -39,9 +39,8 @@ export function listCategories(signal) {
   return read(select('categories').order('name'), signal)
 }
 
-export function listAttempts(year, challengeId, signal) {
-  return read(forSeason('attempts', year, '*, validations(*)')
-    .eq('challenge_id', challengeId)
+export function listAttempts(year, signal) {
+  return read(forSeason('attempts', year, '*, validations(*), witnesses(participant_id), reviews(*), proofs(*)')
     .order('occurred_at', { ascending: false })
     .order('id', { ascending: false }), signal)
 }
@@ -68,17 +67,20 @@ export async function loadCompetition(selectedYear, signal) {
 
   const edition = seasons.find(({ year }) => year === selectedYear) ?? seasons[0]
   const { year } = edition
-  const [members, challenges, allCategories, events, scores] = await Promise.all([
+  const [members, challenges, categories, events, scores, attempts, proposals, duels, bests] = await Promise.all([
     listParticipants(year, signal),
     listChallenges(year, signal),
     listCategories(signal),
     listActivity(year, { signal }),
     listScores(year, signal),
+    listAttempts(year, signal),
+    read(forSeason('proposals', year).order('id'), signal),
+    read(forSeason('duel_schedule', year).order('requested_at').order('id'), signal),
+    read(forSeason('personal_bests', year).order('challenge_id').order('place').order('participant_id'), signal),
   ])
 
   const participants = members.map(({ participant }) => participant)
   const participantById = indexById(participants)
-  const categories = allCategories.filter(({ id }) => challenges.some((row) => row.category_id === id))
   const categoryById = indexById(categories)
   const currentChallenges = challenges.map((row) => ({
     ...row,
@@ -102,7 +104,8 @@ export async function loadCompetition(selectedYear, signal) {
   // No publiquem una instantània parcial si canvien els permisos durant la càrrega.
   if (participants.length !== scores.length || !Object.hasOwn(participantById, edition.participant_id) ||
       currentChallenges.some((c) => !participantById[c.ownerId] || !participantById[c.championId] || !categoryById[c.categoryId]) ||
-      activity.some((e) => !challengeById[e.challengeId] || !participantById[e.participantId] || !participantById[e.previousChampionId])) {
+      activity.some((e) => !challengeById[e.challengeId] || !participantById[e.participantId] || !participantById[e.previousChampionId]) ||
+      [...attempts, ...duels, ...bests].some((row) => !challengeById[row.challenge_id])) {
     throw new Error('Dades incompletes de la competició.')
   }
 
@@ -114,9 +117,21 @@ export async function loadCompetition(selectedYear, signal) {
       endsOn: edition.ends_on,
       crownPoints: edition.crown_points,
       conquestPoints: edition.conquest_points,
+      today: edition.today,
+      closed: edition.today > edition.ends_on,
+      active: edition.today >= edition.starts_on && edition.today <= edition.ends_on,
     },
     me: participantById[edition.participant_id],
     role: edition.role,
+    proposals, duels, bests,
+    results: attempts.map((attempt) => {
+      const decision = Array.isArray(attempt.validations) ? attempt.validations[0] : attempt.validations
+      return {
+        ...attempt, decision,
+        state: decision?.disputed ? 'disputed' : decision?.decision ?? 'pending',
+        witnessIds: attempt.witnesses.map((row) => row.participant_id),
+      }
+    }),
     participants, participantById, currentChallenges, challengeById, categories, categoryById, activity,
     conquestHistory: activity.filter((event) => event.isConquest),
     leaderboard: rankParticipants(participants, scores),

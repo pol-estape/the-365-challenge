@@ -30,13 +30,14 @@ function ProfileChallenges({ title, icon: Icon, challenges, emptyMessage }) {
 }
 
 export default function ParticipantDetailPage() {
-  const { currentChallenges, leaderboard } = useCompetition()
+  const { currentChallenges, leaderboard, season, conquestHistory, challengeById } = useCompetition()
   const { participantId } = useParams()
   const person = leaderboard.find(({ id }) => id === participantId)
   if (!person) return <NotFoundPage title="No hem trobat aquest participant" to="/participants" label="Torna als participants" />
 
   const owned = currentChallenges.filter(({ ownerId }) => ownerId === person.id)
   const crowned = currentChallenges.filter(({ championId }) => championId === person.id)
+  const conquered = conquestHistory.filter((e) => e.participantId === person.id).map((e) => challengeById[e.challengeId])
 
   return (
     <>
@@ -56,8 +57,14 @@ export default function ParticipantDetailPage() {
         <StatCard icon={Trophy} label="Punts" value={person.points} />
         <StatCard icon={Crown} label="Corones vigents" value={person.crowns} />
         <StatCard icon={Flag} tone="green" label="Conquestes" value={person.conquests} />
+        <StatCard icon={Flag} tone="green" label="Punts permanents" value={person.permanent} />
+        <StatCard icon={Trophy} label={season.closed ? 'Punts de tancament' : 'Punts provisionals'} value={person.provisional} />
+        <StatCard icon={Crown} label="Corones pròpies" value={person.own_crowns} />
+        <StatCard icon={Crown} label="Corones alienes" value={person.other_crowns} />
       </dl>
+      <p className="mb-5 text-sm text-muted">Bonificacions de tres reptes · {person.bonuses} × 5 punts. Segons llocs en reptes aliens · {person.seconds} × 2 punts.</p>
       <div className="grid items-start gap-5 md:grid-cols-2">
+        <ProfileChallenges icon={Flag} title="Conquestes" challenges={conquered} emptyMessage="Encara no ha superat cap propietari." />
         <ProfileChallenges icon={Crown} title="Corones vigents" challenges={crowned} emptyMessage="Ara mateix no té cap corona." />
         <ProfileChallenges icon={Flag} title="Reptes proposats" challenges={owned} emptyMessage="Encara no ha proposat cap repte." />
       </div>

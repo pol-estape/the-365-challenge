@@ -1,9 +1,9 @@
-import { BookOpen, CalendarDays, Crown, Flag, ShieldCheck, Trophy } from 'lucide-react'
+import { BookOpen, CalendarDays, Crown, Flag, ShieldCheck, Swords, Trophy } from 'lucide-react'
 import PageHeading from '../components/PageHeading.jsx'
 import { competitionRules } from '../data/competition.js'
 import { useCompetition } from '../hooks/useCompetition.js'
 
-const ruleIcons = { season: CalendarDays, attempts: ShieldCheck, crowns: Crown, scoring: Trophy, finish: Flag }
+const ruleIcons = { season: CalendarDays, attempts: ShieldCheck, duels: Swords, crowns: Crown, scoring: Trophy, finish: Flag }
 
 export default function RulesPage() {
   const { season } = useCompetition()

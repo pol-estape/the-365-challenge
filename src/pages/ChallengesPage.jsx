@@ -1,6 +1,8 @@
 import { Search, Swords } from 'lucide-react'
 import { useState } from 'react'
 import ChallengeCard from '../components/ChallengeCard.jsx'
+import Proposals from '../components/Proposals.jsx'
+import Duels from '../components/Duels.jsx'
 import PageHeading from '../components/PageHeading.jsx'
 import { useCompetition } from '../hooks/useCompetition.js'
 
@@ -21,6 +23,8 @@ export default function ChallengesPage() {
   return (
     <>
       <PageHeading icon={Swords} title="Reptes" description="Consulta els rècords vigents i tria quina corona vols conquerir." />
+      <Proposals />
+      <Duels />
       <div className="mb-5 flex flex-wrap items-end gap-3">
         <label className="min-w-[13rem] flex-1 text-sm font-semibold text-muted">
           Cerca un repte

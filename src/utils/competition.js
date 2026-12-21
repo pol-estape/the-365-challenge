@@ -5,8 +5,7 @@ function compareScores(a, b) {
 export function rankParticipants(participants, scores) {
   const byId = Object.fromEntries(scores.map((score) => [score.participant_id, score]))
   const ranked = participants.map((person) => {
-    const { points, crowns, conquests } = byId[person.id]
-    return { ...person, points, crowns, conquests }
+    return { ...person, ...byId[person.id] }
   }).sort((a, b) => compareScores(a, b) || a.name.localeCompare(b.name, 'ca'))
 
   let position = 1

@@ -6,7 +6,8 @@ The 365 Challenge és una aplicació web per a una competició anual entre amics
 
 - React amb JavaScript i JSX, Vite i npm.
 - Tailwind CSS amb el connector oficial de Vite, React Router per a la navegació i Lucide React per a les icones.
-- La fase 1 cobreix la configuració i la pàgina inicial provisional. La base de dades, l’autenticació, Supabase i Vercel formen part de fases posteriors.
+- La fase 5 incorpora Supabase Auth, PostgreSQL, RPC i Storage privat. Les regles del joc i els permisos s’apliquen al servidor. No exposis claus privilegiades ni l’esquema `competition_private`.
+- Conserva les migracions aplicades i afegeix-ne de noves a `supabase/migrations/`. Mantén RLS habilitat. Les proves de base de dades només s’executen en entorns locals aïllats.
 
 ## Estructura
 
@@ -27,5 +28,5 @@ El projecte viu a l’arrel del repositori. L’entrada de React és a `src/main
 - Dissenya primer per a mòbil i amplia la disposició amb els punts de ruptura de Tailwind. Fes servir HTML semàntic i etiquetes accessibles quan calgui.
 - Fes servir `PascalCase.jsx` per als components i les pàgines. Anomena els hooks amb el prefix `use` i conserva l’estil del codi existent.
 - Mantén les pàgines i els components fàcils de llegir. Extreu codi compartit quan hi hagi un ús concret i afegeix dependències només quan el projecte les necessiti.
-- Instal·la les dependències de `package-lock.json` amb `npm ci` i verifica els canvis amb `npm run build`. Fes servir `npm run dev` i `npm run preview` per revisar la interfície localment.
+- Instal·la les dependències de `package-lock.json` amb `npm ci` i verifica els canvis amb `npm test` i `npm run build`. Fes servir `npm run dev` i `npm run preview` per revisar la interfície localment.
 - Fes commits o push quan l’usuari ho demani explícitament.

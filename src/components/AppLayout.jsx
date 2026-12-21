@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef } from 'react'
+import { ShieldCheck, Settings } from 'lucide-react'
 import { BookOpen, CalendarDays, ChevronRight, Crown, History, LayoutDashboard, Swords, Users } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
 import { Avatar } from './Avatar.jsx'
@@ -8,18 +9,21 @@ import { useCompetition } from '../hooks/useCompetition.js'
 const navigation = [
   { to: '/', label: 'Tauler', icon: LayoutDashboard },
   { to: '/reptes', label: 'Reptes', icon: Swords },
+  { to: '/validacions', label: 'Validacions', icon: ShieldCheck },
   { to: '/participants', label: 'Participants', icon: Users },
   { to: '/historial', label: 'Historial', icon: History },
   { to: '/reglament', label: 'Reglament', icon: BookOpen },
+  { to: '/administracio', label: 'Administració', icon: Settings, admin: true },
 ]
 
 function Navigation({ mobile = false }) {
+  const { role } = useCompetition()
   return (
-    <nav aria-label="Navegació principal" className={mobile ? 'grid grid-cols-5 gap-1' : 'grid gap-1.5'}>
-      {navigation.map(({ to, label, icon: Icon }) => (
+    <nav aria-label="Navegació principal" className={mobile ? 'flex justify-evenly overflow-x-auto' : 'grid gap-1.5'}>
+      {navigation.filter((item) => (!item.admin || role === 'admin') && (!mobile || !item.admin)).map(({ to, label, icon: Icon }) => (
         <NavLink key={to} to={to} end={to === '/'} className={mobile ? 'nav-mobile' : 'nav-desktop'}>
           <Icon aria-hidden="true" size={mobile ? 18 : 19} />
-          {label}
+          {mobile && to === '/validacions' ? 'Validar' : mobile && to === '/participants' ? 'Grup' : label}
         </NavLink>
       ))}
     </nav>
@@ -88,6 +92,7 @@ export default function AppLayout() {
             ) : <span className="font-semibold">{pageTitle}</span>}
           </div>
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
+            {role === 'admin' && <Link className="arrow-link lg:hidden" aria-label="Administració" to="/administracio"><Settings size={19} /></Link>}
             {seasons.length > 1 ? (
               <select aria-label="Temporada" className="field p-2 text-sm" value={season.year}
                 onChange={(event) => selectYear(Number(event.target.value))}>
@@ -107,6 +112,7 @@ export default function AppLayout() {
       </header>
 
       <main id="contingut" tabIndex={-1} ref={mainRef} className="mx-auto max-w-[1520px] px-4 pt-6 pb-26 outline-none sm:px-7 lg:px-8 lg:pt-8 lg:pb-10">
+        {!season.active && <p className="mb-4 text-sm font-bold text-gold">{season.closed ? 'Temporada tancada. La classificació és definitiva.' : 'La temporada encara no ha començat.'}</p>}
         <Suspense fallback={<p role="status">Carregant la pàgina…</p>}>
           <Outlet />
         </Suspense>
