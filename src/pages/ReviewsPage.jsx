@@ -3,9 +3,12 @@ import { useSearchParams } from 'react-router'
 import ResultReview, { neutral } from '../components/ResultReview.jsx'
 import PageHeading from '../components/PageHeading.jsx'
 import { useCompetition } from '../hooks/useCompetition.js'
+import { useOnlineStatus } from '../hooks/usePwa.js'
 
 export default function ReviewsPage() {
-  const { results, me, currentChallenges, refresh } = useCompetition()
+  const { results, me, currentChallenges, refresh, connection } = useCompetition()
+  const online = useOnlineStatus()
+  const offline = !online || connection === 'offline'
   const [params, setParams] = useSearchParams()
   const filter = params.get('estat') || 'pending'
   const challenge = params.get('repte') || ''
@@ -26,7 +29,7 @@ export default function ReviewsPage() {
   return (
     <>
       <PageHeading icon={ShieldCheck} title="Validacions" description="Consulta els resultats i revisa els que has presenciat o que inclouen proves." />
-      {attempt && <button className="text-link mb-4" onClick={() => setParams({ estat: 'all', repte: challenge })}>Mostra tots els intents del repte</button>}
+      {attempt && <button type="button" className="text-link mb-4" onClick={() => setParams({ estat: 'all', repte: challenge })}>Mostra tots els intents del repte</button>}
       <div className="game-form mb-5 items-end sm:grid-cols-[1fr_1fr_auto]">
         <label>Mostra<select value={filter} onChange={(e) => setParams({ estat: e.target.value, repte: challenge })}>
           <option value="pending">Pendents de validació</option>
@@ -42,7 +45,7 @@ export default function ReviewsPage() {
           <option value="">Tots els reptes</option>
           {currentChallenges.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
         </select></label>
-        <button className="primary-button" onClick={refresh}>Actualitza</button>
+        <button type="button" className="primary-button" disabled={offline} onClick={refresh}>Actualitza</button>
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-2">
         {list.map((r) => <ResultReview key={r.id} result={r} />)}

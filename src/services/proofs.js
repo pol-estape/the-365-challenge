@@ -82,6 +82,9 @@ export async function cleanUploads(y, paths = [], client = getSupabase()) {
 }
 
 export async function saveResult(args, files, signal, progress, client = getSupabase(), config = import.meta.env) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('Cal connexió a internet per enviar resultats oficials.')
+  }
   if (files.length + args.links.length > 5) throw new Error('Pots adjuntar fins a cinc proves.')
   const links = args.links.map(externalLink)
   const blobs = []
@@ -100,6 +103,9 @@ export async function saveResult(args, files, signal, progress, client = getSupa
       }).throwOnError()
       paths = data
       const { data: { session } } = await client.auth.getSession()
+      if (!session?.access_token) {
+        throw new Error('La sessió ha caducat. Torna a iniciar la sessió.')
+      }
       for (const [index, blob] of blobs.entries()) {
         await upload(paths[index], blob, signal, (loaded) => progress(Math.floor((done + loaded) * 100 / total)), session.access_token, config)
         done += blob.size
@@ -118,6 +124,9 @@ export async function saveResult(args, files, signal, progress, client = getSupa
 }
 
 export async function viewProof(path) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('Cal connexió a internet per obrir les proves.')
+  }
   const { data, error } = await getSupabase().storage.from(bucket).createSignedUrl(path, 300)
   if (error) throw error
   return data.signedUrl

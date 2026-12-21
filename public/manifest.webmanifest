@@ -1,0 +1,100 @@
+{
+  "id": "/",
+  "name": "The 365 Challenge",
+  "short_name": "365 Challenge",
+  "description": "Classificació, reptes i corones de la competició anual The 365 Challenge.",
+  "lang": "ca",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#f4f7fc",
+  "background_color": "#f4f7fc",
+  "categories": ["sports", "games", "social"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Reptes",
+      "short_name": "Reptes",
+      "description": "Consulta els reptes i registra un intent",
+      "url": "/reptes",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Validacions",
+      "short_name": "Validar",
+      "description": "Revisa resultats pendents i proves",
+      "url": "/validacions",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Participants",
+      "short_name": "Grup",
+      "description": "Consulta perfils, corones i rivalitats",
+      "url": "/participants",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Notificacions",
+      "short_name": "Avisos",
+      "description": "Obre els avisos de la temporada",
+      "url": "/notificacions",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

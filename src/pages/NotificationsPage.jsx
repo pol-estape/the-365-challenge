@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Bell, Check, Crown, Medal, ShieldCheck, Swords } from 'lucide-react'
 import PageHeading from '../components/PageHeading.jsx'
 import { useCompetition } from '../hooks/useCompetition.js'
+import { useOnlineStatus } from '../hooks/usePwa.js'
 import { getSupabase } from '../services/supabase.js'
 
 const labels = {
@@ -24,11 +25,17 @@ function destination(n) {
 }
 
 export default function NotificationsPage() {
-  const { notifications, season, challengeById, saved } = useCompetition()
+  const { notifications, season, challengeById, saved, connection } = useCompetition()
+  const online = useOnlineStatus()
+  const offline = !online || connection === 'offline'
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const unread = notifications.filter((n) => !n.read_at).length
   async function mark(id) {
+    if (offline) {
+      setError(true)
+      return
+    }
     setBusy(true)
     setError(false)
     try {
@@ -43,10 +50,10 @@ export default function NotificationsPage() {
 
   return <>
     <PageHeading icon={Bell} title="Notificacions" description={`Temporada ${season.year} · ${unread} sense llegir`} />
-    {unread > 0 && <button className="text-link mb-4" disabled={busy} onClick={() => mark(null)}>
-      <Check size={17} /> Marca-les totes com a llegides
+    {unread > 0 && <button type="button" className="text-link mb-4" disabled={busy || offline} onClick={() => mark(null)}>
+      <Check size={17} aria-hidden="true" /> Marca-les totes com a llegides
     </button>}
-    {error && <p role="alert" className="mb-4 text-red-800">No s’ha pogut desar la lectura. Torna-ho a provar.</p>}
+    {error && <p role="alert" className="mb-4 text-red-800">{offline ? 'Cal connexió per marcar les notificacions com a llegides.' : 'No s’ha pogut desar la lectura. Torna-ho a provar.'}</p>}
     {!notifications.length ? <p className="game-panel">Encara no tens notificacions en aquesta edició.</p> :
       <ol className="panel divide-y divide-line">
         {notifications.map((n) => {
@@ -60,7 +67,7 @@ export default function NotificationsPage() {
               <p className="mt-1 text-xs text-muted">
                 <time dateTime={n.created_at}>{dateFormat.format(new Date(n.created_at))}</time> · {n.read_at ? 'Llegida' : 'Sense llegir'}
               </p>
-              {!n.read_at && <button className="text-link mt-2" disabled={busy} onClick={() => mark(n.id)}>Marca com a llegida</button>}
+              {!n.read_at && <button type="button" className="text-link mt-2" disabled={busy || offline} onClick={() => mark(n.id)}>Marca com a llegida</button>}
             </div>
           </li>
         })}

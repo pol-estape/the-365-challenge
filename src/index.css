@@ -78,7 +78,7 @@
   }
 
   .game-form button:disabled, button:disabled {
-    @apply opacity-55;
+    @apply cursor-not-allowed opacity-55;
   }
 
   .game-actions {
@@ -113,6 +113,8 @@
 
   .mobile-bar {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    padding-left: max(0.5rem, env(safe-area-inset-left));
+    padding-right: max(0.5rem, env(safe-area-inset-right));
   }
 
   .season-pill {

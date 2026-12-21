@@ -11,7 +11,7 @@ const dateTime = (date) => new Date(date).toLocaleString('ca', { timeZone: 'Euro
 
 function Proof({ proof }) {
   const [src, setSrc] = useState('')
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
   const video = proof.mime?.startsWith('video/')
   if (proof.url) {
     try {
@@ -25,21 +25,21 @@ function Proof({ proof }) {
   }
 
   async function open() {
-    setError(false)
+    setError('')
     try {
       setSrc(await viewProof(proof.path))
-    } catch {
-      setError(true)
+    } catch (err) {
+      setError(err?.message?.includes('connexió') ? err.message : 'No s’ha pogut obrir la prova. Torna-ho a provar.')
     }
   }
 
   return (
     <div>
-      <button className="text-link" onClick={open}>{src ? 'Renova l’accés' : video ? 'Mostra el vídeo' : 'Mostra la foto'} · {(proof.bytes / 1048576).toFixed(2)} MB</button>
+      <button type="button" className="text-link" onClick={open}>{src ? 'Renova l’accés' : video ? 'Mostra el vídeo' : 'Mostra la foto'} · {(proof.bytes / 1048576).toFixed(2)} MB</button>
       {src && (video
-        ? <video key={src} className="mt-2 max-h-96" src={src} controls preload="none" onError={() => setError(true)} />
-        : <img className="mt-2 max-h-96" src={src} loading="lazy" alt={`Prova ${proof.position}`} onError={() => setError(true)} />)}
-      {error && <p role="alert">No s’ha pogut obrir la prova. Torna-ho a provar.</p>}
+        ? <video key={src} className="mt-2 max-h-96 max-w-full rounded-lg" src={src} controls playsInline preload="none" onError={() => setError('No s’ha pogut carregar el vídeo. Renova l’accés i torna-ho a provar.')} />
+        : <img className="mt-2 max-h-96 max-w-full rounded-lg" src={src} loading="lazy" alt={`Prova ${proof.position}`} onError={() => setError('No s’ha pogut carregar la imatge. Renova l’accés i torna-ho a provar.')} />)}
+      {error && <p role="alert" className="mt-1 text-red-800">{error}</p>}
     </div>
   )
 }
@@ -72,7 +72,7 @@ export default function ResultReview({ result: r, resolve = false }) {
       </div>
       {r.witnessIds.length > 0 && <p>Testimonis · {r.witnessIds.map(name).join(', ')}</p>}
       {r.proofs.map((p) => <Proof key={p.position} proof={p} />)}
-      {r.reviews.map((v) => <p key={v.validator_id + v.resolution} className="text-muted">
+      {r.reviews.map((v) => <p key={`${v.validator_id}-${v.resolution}`} className="text-muted">
         {v.resolution && 'Resolució · '}{name(v.validator_id)} · {states[v.decision]} · {dateTime(v.reviewed_at)} {v.notes && '· ' + v.notes}
       </p>)}
       {!r.reviews.length && r.decision && <p className="text-muted">{name(r.decision.validator_id)} · {dateTime(r.decision.validated_at)} {r.decision.notes}</p>}

@@ -41,7 +41,7 @@ export default function Duels({ challenge }) {
         return <article className="grid gap-3 border-t border-line pt-4" key={d.id}>
           <Link className="text-link" to={`/reptes/${c.id}`}>{c.title} · {participantById[d.challenger_id].name} contra {participantById[d.defender_id].name}</Link>
           <p>{status} · {new Date(d.scheduled_on).toLocaleDateString('ca', { timeZone: 'UTC' })}</p>
-          {!d.attempt_id && !d.expired && <p className="text-muted">Termini · {new Date(d.deadline).toLocaleString('ca')}</p>}
+          {!d.attempt_id && !d.expired && <p className="text-muted">Termini · {new Date(d.deadline).toLocaleString('ca', { timeZone: 'Europe/Madrid' })} (Madrid)</p>}
           {challenge && season.active && !d.attempt_id && !d.expired && <>
             {!d.accepted_at && season.today > d.scheduled_on && <p>La data proposada ja ha passat.</p>}
             {!d.accepted_at && season.today <= d.scheduled_on && me.id === d.defender_id &&

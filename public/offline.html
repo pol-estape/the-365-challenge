@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4f7fc" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <title>Sense connexió · The 365 Challenge</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --canvas: #f4f7fc;
+        --panel: #fff;
+        --line: #dce5f1;
+        --ink: #172e55;
+        --muted: #526580;
+        --accent: #1d51c1;
+        --gold: #925700;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: "Segoe UI", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        width: 100%;
+        max-width: 28rem;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        padding: 2rem;
+        box-shadow: 0 3px 10px rgba(33, 60, 113, 0.04);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-weight: 800;
+        margin-bottom: 1.5rem;
+      }
+      .brand img {
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 0.65rem;
+      }
+      .brand span { color: var(--gold); }
+      h1 {
+        margin: 0 0 0.75rem;
+        font-size: 1.5rem;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0 0 1.25rem;
+        color: var(--muted);
+        line-height: 1.55;
+        font-size: 0.95rem;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+        padding: 0.65rem 1.25rem;
+        border-radius: 0.75rem;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.9rem;
+        text-decoration: none;
+      }
+      a:hover { background: #1e40af; }
+    </style>
+  </head>
+  <body>
+    <main role="alert">
+      <div class="brand">
+        <img src="/icons/icon-192.png" alt="" width="40" height="40" />
+        <div>The <span>365</span> Challenge</div>
+      </div>
+      <h1>No hi ha connexió a internet</h1>
+      <p>
+        Cal connexió per consultar les dades oficials, la classificació o les proves.
+        No es guarden dades privades ni resultats fora de línia per evitar mostrar informació desactualitzada.
+      </p>
+      <a href="/">Torna-ho a provar</a>
+    </main>
+  </body>
+</html>
