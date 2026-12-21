@@ -2,9 +2,10 @@ import { ArrowUpRight, Crown, Trophy, Users } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '../components/Avatar.jsx'
 import PageHeading from '../components/PageHeading.jsx'
-import { leaderboard } from '../utils/competition.js'
+import { useCompetition } from '../hooks/useCompetition.js'
 
 export default function ParticipantsPage() {
+  const { leaderboard } = useCompetition()
   return (
     <>
       <PageHeading icon={Users} title="Participants" description="Coneix qui competeix i consulta els seus reptes, corones i punts." />

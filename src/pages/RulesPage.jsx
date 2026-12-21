@@ -1,10 +1,13 @@
 import { BookOpen, CalendarDays, Crown, Flag, ShieldCheck, Trophy } from 'lucide-react'
 import PageHeading from '../components/PageHeading.jsx'
-import { rules, season } from '../data/competition.js'
+import { competitionRules } from '../data/competition.js'
+import { useCompetition } from '../hooks/useCompetition.js'
 
 const ruleIcons = { season: CalendarDays, attempts: ShieldCheck, crowns: Crown, scoring: Trophy, finish: Flag }
 
 export default function RulesPage() {
+  const { season } = useCompetition()
+  const rules = competitionRules(season)
   const dateFormat = new Intl.DateTimeFormat('ca', { dateStyle: 'long', timeZone: 'UTC' })
 
   return (

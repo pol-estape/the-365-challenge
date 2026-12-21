@@ -1,68 +1,96 @@
 # The 365 Challenge
 
-The 365 Challenge és una competició anual entre amics. Cada participant proposa tres reptes en què destaca. Durant un any, la resta pot intentar superar les seves marques i conquerir les seves corones.
+Competició anual entre amics. Cada participant proposa tres reptes i pot conquerir les corones dels altres durant la temporada.
 
-La fase 3 incorpora l’esquema PostgreSQL i els serveis de lectura de Supabase. El tauler, els reptes, els perfils, l’historial i el reglament continuen fent servir `src/data/competition.js`, fins i tot si configures Supabase. L’autenticació i el tancament definitiu de la classificació queden per a fases posteriors.
+La fase 4 incorpora Supabase Auth i lectures privades de Supabase. Totes les pantalles de la competició requereixen sessió, perfil vinculat i inscripció. El navegador no modifica resultats. El motor complet del joc i Realtime queden per a fases posteriors.
+
+## Configuració al Dashboard de Supabase
+
+### 1. Restringeix l’accés
+
+Al [Dashboard de Supabase](https://supabase.com/dashboard), obre el projecte i entra a **Authentication → Sign In / Providers**.
+
+- Mantén activat el proveïdor **Email** amb contrasenya.
+- Desactiva **Allow new users to sign up** i **Allow anonymous sign-ins**. Desa els canvis. Aquest pas [tanca el registre públic a Auth](https://supabase.com/docs/guides/auth/general-configuration). La interfície no ofereix registre i RLS exigeix una inscripció fins i tot si ja existeix el compte.
+- A **Authentication → URL Configuration**, configura **Site URL** amb l’origen de l’aplicació, per exemple `http://localhost:5173`. Afegeix a **Redirect URLs** les [adreces de retorn permeses](https://supabase.com/docs/guides/auth/redirect-urls) per a la recuperació.
+  - `http://localhost:5173/nova-contrasenya` per al desenvolupament.
+  - `http://localhost:4173/nova-contrasenya` per a la previsualització.
+  - L’URL HTTPS del domini definitiu amb el mateix camí quan es publiqui. Si utilitzes un altre port o host, registra l’adreça exacta.
+- Per enviar correus de recuperació a persones externes a l’equip del projecte, configura un [servidor SMTP propi](https://supabase.com/docs/guides/auth/auth-smtp). Amb el servei integrat, utilitza una adreça de l’equip per a la prova.
+
+### 2. Aplica les migracions
+
+A **SQL Editor**, utilitza el rol `postgres`. Executa cada fitxer complet en una consulta separada. Si la fase 3 ja està instal·lada, executa **només la segona migració**.
+
+1. En un projecte nou de Supabase amb PostgreSQL 15 o posterior, executa [20261221000000_competition.sql](supabase/migrations/20261221000000_competition.sql) una sola vegada.
+2. Executa [20261221010000_auth.sql](supabase/migrations/20261221010000_auth.sql) una sola vegada. Afegeix els rols per temporada, la vista `my_competitions` i les polítiques de lectura. Les inscripcions existents reben el rol `participant`.
+3. Opcionalment, només en una base de proves sense dades reals, executa [seed.sql](supabase/seed.sql). Crea l’edició de 2026 amb 10 participants i 30 reptes. No crea usuaris d’Auth. Si ja l’havies carregat, conserva les dades existents.
+
+Mantén [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) activat i deixa `competition_private` fora dels esquemes exposats a la Data API.
+
+### 3. Crea i vincula els usuaris de prova
+
+A **Authentication → Users → Add user → Create new user**, crea dos comptes amb correus diferents, contrasenyes úniques i confirmació automàtica per a les proves. Copia l’UID de cada compte. Crea un tercer compte sense vincular per provar la denegació d’accés.
+
+A **SQL Editor**, consulta els identificadors disponibles.
+
+```sql
+select sp.season_year, sp.participant_id, p.name, sp.role,
+       a.user_id is not null as vinculat
+from public.season_participants sp
+join public.participants p on p.id = sp.participant_id
+left join competition_private.accounts a using (participant_id)
+order by sp.season_year desc, p.name;
+```
+
+Amb les dades de prova, substitueix els dos marcadors pels UID d’Auth corresponents i executa aquesta transacció. Si uses altres dades, adapta els identificadors i l’any. Tria perfils sense vincle. Cada usuari i cada participant només poden formar part d’un vincle.
+
+```sql
+begin;
+
+insert into competition_private.accounts (participant_id, user_id)
+values
+  ('pol', '<UID_DEL_PRIMER_USUARI>'::uuid),
+  ('gon', '<UID_DEL_SEGON_USUARI>'::uuid);
+
+update public.season_participants
+set role = 'admin'
+where season_year = 2026 and participant_id = 'pol';
+
+commit;
+```
+
+Torna a executar la consulta de comprovació. Pol ha de tenir el rol `admin` el 2026 i Gon ha de conservar `participant`. Si encara no hi ha perfils o inscripcions, crea primer l’edició a `seasons`, els perfils a `participants` i les files corresponents a `season_participants`. El vincle es fa per UID i es reutilitza en temporades posteriors.
 
 ## Execució local
 
-Necessites Node.js 22.22.0 o posterior i npm. Des de l’arrel del repositori, executa les ordres següents.
-
-```sh
-npm ci
-npm run dev
-```
-
-Obre `http://localhost:5173` o l’adreça que Vite indiqui al terminal. Per veure la demostració pots ometre tota la configuració de Supabase.
-
-## Preparar el projecte de Supabase
-
-Fes servir el projecte de desenvolupament amb PostgreSQL 15 o posterior. Comprova que encara no hi hagis creat les taules de la competició. La migració pressuposa els rols i l’esquema `auth` de Supabase.
-
-1. Obre el projecte al [tauler de Supabase](https://supabase.com/dashboard) i entra a **SQL Editor**. Crea una consulta amb **New query** i fes servir el rol `postgres`.
-2. Copia tot el contingut de [20261221000000_competition.sql](supabase/migrations/20261221000000_competition.sql), enganxa’l a l’editor i prem **Run**. Executa aquesta migració una sola vegada. Si falla, revisa l’error abans de continuar.
-3. En una altra consulta, enganxa tot el contingut de [seed.sql](supabase/seed.sql) i prem **Run**. Fes-ho només si vols carregar la demostració en una base sense dades reals de la competició. Els identificadors fixos permeten repetir la càrrega sense duplicar files ni sobreescriure les existents.
-4. Per comprovar el resultat, executa aquesta consulta al mateix editor amb el rol `postgres`.
-
-```sql
-select count(*) as participants, sum(crowns) as corones,
-       sum(conquests) as conquestes, sum(points) as punts
-from public.season_scores
-where season_year = 2026;
-```
-
-La demostració ha de donar **10 participants, 30 corones, 13 conquestes i 2.800 punts**. Dels 14 intents aprovats, l’últim de Tetris millora la marca del mateix campió. Els noms d’usuari, l’assignació dels reptes i els resultats són provisionals. La càrrega no crea comptes d’Auth.
-
-## Configurar les variables d’entorn
-
-1. Al tauler del projecte, obre **Connect** i copia **Project URL** i **Publishable key**. La [guia oficial de React](https://supabase.com/docs/guides/getting-started/quickstarts/reactjs) indica on trobar aquests valors.
-2. A l’arrel, al costat de `package.json`, copia `.env.example` a `.env.local`. Si ja tens el fitxer, edita’l conservant les altres variables. En PowerShell pots crear-lo amb `if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }`.
-3. Substitueix els valors d’exemple pels del teu projecte.
+Necessites Node.js 22.22.0 o posterior i npm. A **Connect** copia **Project URL** i **Publishable key**. A l’arrel del repositori crea `.env.local` a partir de `.env.example`. Si ja existeix, conserva les altres variables i comprova que els noms comencin per `VITE_`.
 
 ```dotenv
 VITE_SUPABASE_URL=https://el-teu-projecte.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_substitueix_aquest_valor
 ```
 
-4. Reinicia `npm run dev` si ja estava en marxa. Git ignora `.env.local`. Ho pots verificar amb `git check-ignore -v .env.local`.
-
-Vite exposa les variables `VITE_*` al navegador. Utilitza exclusivament la [clau publicable](https://supabase.com/docs/guides/getting-started/api-keys). No hi posis cap clau secreta, cap clau `service_role` ni la contrasenya de PostgreSQL.
-
-## Model, accés i serveis
-
-- `seasons` defineix el calendari i el valor de cada corona i conquesta. `season_participants` inscriu els perfils de `participants` en cada edició. Cada propietari té tres places per a reptes a `challenges`.
-- `attempts` recull la prova i la marca o el resultat del duel. `validations` recull una única decisió del grup per intent. Sense decisió, l’intent queda pendent. L’ordre és el de la prova, amb l’identificador com a desempat. El calendari fa servir `Europe/Madrid`.
-- `challenge_activity` mostra les millores aprovades. Filtra per `is_conquest = true` per veure només els canvis de corona. `current_challenges` retorna el campió i la marca vigents. `season_scores` calcula els totals de lectura sense emmagatzemar punts ni conquestes per duplicat.
-- Els 30 reptes de demostració són de marca. Com a criteri provisional per als duels, només canvia la corona quan el desafiant venç el campió vigent. Un empat manté la corona.
-- Totes les taules tenen [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) i les vistes fan servir `security_invoker`. El navegador no pot escriure. Les lectures requereixen una sessió no anònima, un vincle amb un participant i la inscripció a l’edició. Deixa `competition_private` fora dels esquemes exposats a l’API.
-- Quan s’incorpori l’autenticació, una operació administrativa vincularà cada perfil amb un usuari real mitjançant `competition_private.accounts(participant_id, user_id)`, on `user_id` referencia `auth.users.id`. Ara aquesta taula queda buida. La clau publicable sola no dona accés a les dades.
-- `src/services/supabase.js` crea el client en la primera consulta. `src/services/competition.js` prepara les lectures d’edicions, participants, categories, reptes, intents amb validacions, activitat i puntuacions. Les pàgines encara no criden aquests serveis.
-
-## Compilació de producció
+Vite exposa les variables `VITE_*` al navegador. Fes servir exclusivament la [clau publicable](https://supabase.com/docs/guides/getting-started/api-keys). No hi posis claus secretes, `service_role` ni credencials de PostgreSQL. Git ignora `.env.local`. Reinicia Vite si canvies la configuració.
 
 ```sh
-npm run build
-npm run preview
+npm ci
+npm run dev
 ```
 
-La compilació es desa a `dist/`. La previsualització local sol estar disponible a `http://localhost:4173`.
+Obre [l’aplicació local](http://localhost:5173). Per comprovar la compilació de producció, executa `npm run build` i després `npm run preview`. La previsualització de `dist/` sol estar disponible a `http://localhost:4173`.
+
+## Permisos i dades
+
+- `competition_private.accounts` relaciona el compte amb el perfil. La vista `my_competitions` retorna les edicions i el rol propis sense revelar els UID d’Auth. El navegador no pot editar vincles, inscripcions ni rols. Les metadades editables del compte no atorguen permisos.
+- Un participant veu els perfils amb qui comparteix edició, els reptes, els intents aprovats i els resultats oficials. Un administrador pot consultar també els intents pendents i rebutjats de les edicions que administra. Cap dels dos pot escriure a les taules de la competició des del navegador.
+- Les vistes amb `security_invoker` apliquen els permisos de qui fa la consulta. `current_challenges` retorna el campió i la marca, `challenge_activity` mostra les millores aprovades i `season_scores` calcula corones, conquestes i punts. El reglament llegeix les dates i els valors de puntuació de l’edició.
+- L’aplicació obre per defecte la temporada més recent disponible i permet canviar entre les autoritzades. Recarrega la pàgina per actualitzar les dades després d’un canvi al Dashboard. Una consulta fallida mostra un error amb opció de reintent.
+
+## Validació
+
+1. Obre `/reptes/tetris` en una finestra privada. Ha d’aparèixer `/login`. Entra amb Pol i comprova que tornes al repte. Recarrega la pàgina i comprova que la sessió es manté.
+2. Amb les dades de prova, comprova al tauler els 10 participants, 30 corones i 13 conquestes. L’activitat té 14 millores perquè una és del mateix campió. Revisa els perfils, el reglament i l’historial.
+3. Tanca la sessió i prova el botó de retrocés. Torna a entrar amb Gon i comprova el perfil i el rol. El tercer compte ha de veure l’avís de manca d’accés, sense dades de la competició.
+4. Des de `/login`, prem **Has oblidat la contrasenya?**. Obre l’enllaç al [mateix navegador i dispositiu](https://supabase.com/docs/guides/auth/sessions/pkce-flow), desa la contrasenya nova, tanca la sessió i comprova que hi pots tornar a entrar.
+5. Per provar RLS, executa [permissions.sql](supabase/tests/permissions.sql) **només en una base local de proves** amb les dues migracions i el seed sense vincles previs. Executa’l complet com a `postgres`. Simula tres identitats i dues temporades, comprova la denegació de lectures i escriptures i acaba amb `rollback`. Les consultes ordinàries com a `postgres` no serveixen per validar RLS.

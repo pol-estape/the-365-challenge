@@ -2,14 +2,14 @@ import { Search, Swords } from 'lucide-react'
 import { useState } from 'react'
 import ChallengeCard from '../components/ChallengeCard.jsx'
 import PageHeading from '../components/PageHeading.jsx'
-import { categories } from '../data/competition.js'
-import { currentChallenges, participantById } from '../utils/competition.js'
+import { useCompetition } from '../hooks/useCompetition.js'
 
 function searchKey(value) {
   return value.toLocaleLowerCase('ca').normalize('NFD').replace(/\p{Diacritic}/gu, '')
 }
 
 export default function ChallengesPage() {
+  const { categories, currentChallenges, participantById } = useCompetition()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const search = searchKey(query.trim())
@@ -42,7 +42,7 @@ export default function ChallengesPage() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {results.map((challenge) => <ChallengeCard key={challenge.id} challenge={challenge} />)}
         </div>
-      ) : <p className="panel p-6 text-muted">Cap repte coincideix amb la cerca.</p>}
+      ) : <p className="panel p-6 text-muted">{currentChallenges.length ? 'Cap repte coincideix amb la cerca.' : 'Encara no hi ha reptes en aquesta temporada.'}</p>}
     </>
   )
 }

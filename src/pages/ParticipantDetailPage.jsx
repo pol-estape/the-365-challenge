@@ -2,8 +2,9 @@ import { ArrowLeft, ChevronRight, Crown, Flag, Medal, Trophy } from 'lucide-reac
 import { Link, useParams } from 'react-router'
 import { Avatar } from '../components/Avatar.jsx'
 import StatCard from '../components/StatCard.jsx'
-import { currentChallenges, formatRecord, leaderboard } from '../utils/competition.js'
 import NotFoundPage from './NotFoundPage.jsx'
+import { useCompetition } from '../hooks/useCompetition.js'
+import { formatRecord } from '../utils/competition.js'
 
 function ProfileChallenges({ title, icon: Icon, challenges, emptyMessage }) {
   return (
@@ -29,6 +30,7 @@ function ProfileChallenges({ title, icon: Icon, challenges, emptyMessage }) {
 }
 
 export default function ParticipantDetailPage() {
+  const { currentChallenges, leaderboard } = useCompetition()
   const { participantId } = useParams()
   const person = leaderboard.find(({ id }) => id === participantId)
   if (!person) return <NotFoundPage title="No hem trobat aquest participant" to="/participants" label="Torna als participants" />
