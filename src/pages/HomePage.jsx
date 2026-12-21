@@ -1,9 +1,26 @@
 import { Activity, ArrowRight, Crown, Flag, Swords, Trophy, Users } from 'lucide-react'
+import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import ActivityList from '../components/ActivityList.jsx'
 import { ParticipantLink } from '../components/Avatar.jsx'
 import StatCard from '../components/StatCard.jsx'
 import { useCompetition } from '../hooks/useCompetition.js'
+
+function Position({ position }) {
+  const badge = useRef(null)
+  const previous = useRef(position)
+  useLayoutEffect(() => {
+    const direction = Math.sign(previous.current - position)
+    previous.current = position
+    if (!direction || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const animation = badge.current.animate([
+      { transform: `translateY(${direction * 9}px)`, opacity: 0.45 },
+      { transform: 'translateY(0)', opacity: 1 },
+    ], { duration: 350, easing: 'ease-out' })
+    return () => animation.cancel()
+  }, [position])
+  return <span ref={badge} className={`rank rank-${position}`}>{position}</span>
+}
 
 function Leaderboard() {
   const { leaderboard, season } = useCompetition()
@@ -26,7 +43,7 @@ function Leaderboard() {
         <tbody className="divide-y divide-line">
           {leaderboard.map((person) => (
             <tr key={person.id} className={person.position === 1 ? 'bg-honey/10' : 'hover:bg-field/70'}>
-              <td className="py-3 pl-3 sm:pl-5"><span className={`rank rank-${person.position}`}>{person.position}</span></td>
+              <td className="py-3 pl-3 sm:pl-5"><Position position={person.position} /></td>
               <th scope="row" className="py-3 text-left">
                 <ParticipantLink person={person} showUsername size="size-8 sm:size-9" />
               </th>

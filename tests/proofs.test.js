@@ -90,10 +90,11 @@ for (const state of ['ok', 'error', 'cancel', 'rpc']) {
   })
 }
 
-test('Desempat per corones i conquestes i posició compartida', () => {
+test('Respecta el desempat i les posicions compartides de season_scores', () => {
   const people = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }))
-  const scores = people.map(({ id }) => ({
-    participant_id: id, points: 30, crowns: id === 'd' ? 1 : 2, conquests: id === 'c' ? 1 : 2,
+  const scores = people.map(({ id }, index) => ({
+    participant_id: id, points: 30, position: [4, 1, 3, 1][index],
   }))
   assert.deepEqual(rankParticipants(people, scores).map((p) => p.position), [1, 1, 3, 4])
+  assert.deepEqual(rankParticipants(people, scores).map((p) => p.id), ['b', 'd', 'c', 'a'])
 })

@@ -16,6 +16,13 @@ const navigation = [
   { to: '/administracio', label: 'Administració', icon: Settings, admin: true },
 ]
 
+const connectionLabels = {
+  connected: 'Connectat',
+  reconnecting: 'Reconnectant…',
+  offline: 'Sense connexió',
+  error: 'Error de connexió',
+}
+
 function Navigation({ mobile = false }) {
   const { role } = useCompetition()
   return (
@@ -42,7 +49,7 @@ function Brand() {
 }
 
 export default function AppLayout() {
-  const { season, seasons, selectYear, me, role, participantById, challengeById } = useCompetition()
+  const { season, seasons, selectYear, me, role, participantById, challengeById, connection } = useCompetition()
   const { pathname } = useLocation()
   const { challengeId, participantId } = useParams()
   const activeSection = navigation.find(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
@@ -92,6 +99,11 @@ export default function AppLayout() {
             ) : <span className="font-semibold">{pageTitle}</span>}
           </div>
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
+            <span className="flex items-center gap-1.5 text-xs text-muted" role="status" title={connectionLabels[connection]}>
+              <span aria-hidden="true" className={`size-2 rounded-full ${connection === 'connected' ? 'bg-emerald-600'
+                : connection === 'reconnecting' ? 'bg-amber-500' : 'bg-red-600'}`} />
+              <span className="max-sm:sr-only">{connectionLabels[connection]}</span>
+            </span>
             {role === 'admin' && <Link className="arrow-link lg:hidden" aria-label="Administració" to="/administracio"><Settings size={19} /></Link>}
             {seasons.length > 1 ? (
               <select aria-label="Temporada" className="field p-2 text-sm" value={season.year}
@@ -112,6 +124,9 @@ export default function AppLayout() {
       </header>
 
       <main id="contingut" tabIndex={-1} ref={mainRef} className="mx-auto max-w-[1520px] px-4 pt-6 pb-26 outline-none sm:px-7 lg:px-8 lg:pt-8 lg:pb-10">
+        {connection !== 'connected' && <p className="mb-4 text-sm text-gold">
+          <strong className="sm:hidden">{connectionLabels[connection]} · </strong>Les dades podrien estar desactualitzades.
+        </p>}
         {!season.active && <p className="mb-4 text-sm font-bold text-gold">{season.closed ? 'Temporada tancada. La classificació és definitiva.' : 'La temporada encara no ha començat.'}</p>}
         <Suspense fallback={<p role="status">Carregant la pàgina…</p>}>
           <Outlet />

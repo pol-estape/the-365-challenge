@@ -1,18 +1,7 @@
-function compareScores(a, b) {
-  return b.points - a.points || b.crowns - a.crowns || b.conquests - a.conquests
-}
-
 export function rankParticipants(participants, scores) {
   const byId = Object.fromEntries(scores.map((score) => [score.participant_id, score]))
-  const ranked = participants.map((person) => {
-    return { ...person, ...byId[person.id] }
-  }).sort((a, b) => compareScores(a, b) || a.name.localeCompare(b.name, 'ca'))
-
-  let position = 1
-  return ranked.map((person, index) => {
-    if (index && compareScores(person, ranked[index - 1])) position = index + 1
-    return { ...person, position }
-  })
+  return participants.map((person) => ({ ...person, ...byId[person.id] }))
+    .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'ca'))
 }
 
 const numberFormat = new Intl.NumberFormat('ca', { minimumGroupingDigits: 1 })

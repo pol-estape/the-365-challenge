@@ -9,10 +9,10 @@ export default function HistoryPage() {
   const { participants, activity } = useCompetition()
   const [participant, setParticipant] = useState('')
   const [type, setType] = useState('')
-  const results = activity.filter((e) => (!participant || e.participantId === participant) && (!type || e[type]))
+  const results = activity.filter((e) => (!participant || e.participantId === participant || e.rival_id === participant) && (!type || e[type]))
 
   return <>
-    <PageHeading icon={History} title="Historial d’activitat" description="Consulta l’evolució dels rècords, les corones i les conquestes." />
+    <PageHeading icon={History} title="Historial d’activitat" description="Resultats validats, duels, rècords, corones i conquestes per data de la prova." />
     <div className="game-form mb-5 items-end sm:grid-cols-2">
       <label>Participant<select value={participant} onChange={(e) => setParticipant(e.target.value)}>
         <option value="">Tots els participants</option>
@@ -22,6 +22,7 @@ export default function HistoryPage() {
         <option value="">Tota l’activitat</option>
         <option value="crown_changed">Canvis de corona</option>
         <option value="isConquest">Conquestes</option>
+        <option value="duel_result">Duels completats</option>
       </select></label>
     </div>
     <div className="panel"><ActivityList events={results} /></div>

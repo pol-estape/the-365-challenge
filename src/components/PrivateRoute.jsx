@@ -3,6 +3,8 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
 import { CompetitionContext } from '../hooks/useCompetition.js'
 import { loadCompetition } from '../services/competition.js'
+import { watchCompetition } from '../services/realtime.js'
+import { getSupabase } from '../services/supabase.js'
 import { cleanUploads } from '../services/proofs.js'
 import SignOutButton from './SignOutButton.jsx'
 
@@ -18,27 +20,34 @@ function Competition({ user }) {
   })
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState({ status: 'loading' })
+  const [connection, setConnection] = useState('reconnecting')
 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    loadCompetition(year, signal).then((competition) => {
-      if (!signal.aborted) setResult({ status: competition ? 'ready' : 'empty', competition })
+    let live
+    function onData(competition) {
+      if (!signal.aborted) setResult(competition
+        ? { status: 'ready', competition, refresh: live.refresh, saved: live.saved }
+        : { status: 'empty' })
+    }
+    loadCompetition(year, signal).then((snapshot) => {
+      if (signal.aborted) return
+      if (snapshot) live = watchCompetition(getSupabase(), snapshot, { onData, onStatus: setConnection })
+      onData(snapshot?.competition)
     }).catch(() => {
       if (!signal.aborted) setResult({ status: 'error' })
     })
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      live?.stop()
+    }
   }, [year, attempt])
 
   const edition = result.competition?.season.year
   useEffect(() => {
     if (edition) cleanUploads(edition).catch(() => {})
   }, [edition])
-
-  function refresh() {
-    setResult({ status: 'loading' })
-    setAttempt((value) => value + 1)
-  }
 
   function selectYear(nextYear) {
     try {
@@ -54,7 +63,7 @@ function Competition({ user }) {
 
   if (result.status === 'ready') {
     return (
-      <CompetitionContext.Provider value={{ ...result.competition, selectYear, refresh }}>
+      <CompetitionContext.Provider value={{ ...result.competition, selectYear, connection, refresh: result.refresh, saved: result.saved }}>
         <Suspense fallback={<p className="p-8 text-center" role="status">Carregant la competició…</p>}>
           <Outlet />
         </Suspense>
