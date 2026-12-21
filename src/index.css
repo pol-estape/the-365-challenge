@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@keyframes medal-in {
+  from { transform: scale(.85) rotate(-8deg); opacity: .65; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .medal-earned { animation: medal-in 350ms ease-out; }
+}
+
 @theme {
   --font-sans: "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI", system-ui, sans-serif;

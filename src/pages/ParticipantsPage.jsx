@@ -9,6 +9,7 @@ export default function ParticipantsPage() {
   return (
     <>
       <PageHeading icon={Users} title="Participants" description="Coneix qui competeix i consulta els seus reptes, corones i punts." />
+      <Link to="/rivalitats" className="text-link mb-5">Rivalitats i mapa de conquestes <ArrowUpRight size={16} /></Link>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {leaderboard.map((person) => (
           <li key={person.id}>

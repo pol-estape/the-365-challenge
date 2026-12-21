@@ -2,7 +2,7 @@
 
 Competició anual entre amics. Cada participant proposa tres reptes i pot conquerir les corones dels altres durant la temporada.
 
-La fase 6 actualitza en directe el tauler, els reptes, els duels, les validacions i l’historial amb Supabase Realtime. Cal una sessió de Supabase Auth amb perfil vinculat i inscripció. PostgreSQL comprova la identitat, el rol, l’edició i els terminis en cada operació. El navegador només pot llegir les taules autoritzades i invocar les RPC del joc.
+La fase 7 afegeix medalles, estadístiques personals, rivalitats, mapa de conquestes, notificacions internes i palmarès. Cal una sessió de Supabase Auth amb perfil vinculat i inscripció. PostgreSQL comprova la identitat, el rol, l’edició i els terminis en cada operació. El navegador només pot llegir les taules autoritzades i invocar les RPC del joc.
 
 ## Configuració al Dashboard de Supabase
 
@@ -20,13 +20,20 @@ Al [Dashboard de Supabase](https://supabase.com/dashboard), obre el projecte i e
 
 ### 2. Aplica les migracions
 
-A **SQL Editor**, utilitza el rol `postgres`. Executa cada fitxer complet en una consulta separada, només una vegada i en ordre. **Si ja tens la fase 5, executa només el pas 4.** Si tens la fase 4, comença al pas 3. Si tens la fase 3, comença al pas 2. Aplica les migracions abans de desplegar aquesta versió del frontend.
+A **SQL Editor**, utilitza el rol `postgres`. Executa cada fitxer complet en una consulta separada, només una vegada i en ordre. **Si ja tens la fase 6, executa només el pas 5.** Si tens la fase 5, comença al pas 4. Si tens la fase 4, comença al pas 3. Si tens la fase 3, comença al pas 2. Aplica les migracions abans de desplegar aquesta versió del frontend.
 
 1. En un projecte nou de Supabase amb PostgreSQL 15 o posterior, executa [20261221000000_competition.sql](supabase/migrations/20261221000000_competition.sql) una sola vegada.
 2. Executa [20261221010000_auth.sql](supabase/migrations/20261221010000_auth.sql) una sola vegada. Afegeix els rols per temporada, la vista `my_competitions` i les polítiques de lectura. Les inscripcions existents reben el rol `participant`.
 3. Executa [20261221020000_game.sql](supabase/migrations/20261221020000_game.sql). Afegeix el motor i el bucket privat `challenge-proofs` amb les polítiques RLS. Requereix Supabase amb Storage disponible i el nom de bucket lliure. Tot el fitxer forma una transacció. Les vistes recalculen les dades anteriors amb el barem de fase 5. No es reescriuen els intents ni les decisions antigues.
 4. Executa [20261221030000_realtime.sql](supabase/migrations/20261221030000_realtime.sql). Afegeix la taula d’avisos, els disparadors, la publicació i la vista d’activitat. Conserva les regles, les dades i les polítiques existents.
-5. Opcionalment, només en una base de proves sense dades reals, executa [seed.sql](supabase/seed.sql). Crea l’edició de 2026 amb 10 participants i 30 reptes. No crea usuaris d’Auth. Si ja l’havies carregat, conserva les dades existents. Tots els participants de demostració tenen les tres places ocupades. Per provar propostes, inscriu un perfil nou o prepara una edició oberta amb places lliures.
+5. Executa [20261221040000_achievements.sql](supabase/migrations/20261221040000_achievements.sql). Calcula les medalles i l’evolució històrica, crea la bústia personal amb RLS i reconstrueix els avisos de medalles i canvis de corona. Els avisos de sol·licituds, proves i decisions comencen amb les noves operacions.
+6. Opcionalment, només en una base de proves sense dades reals, executa [seed.sql](supabase/seed.sql). Crea l’edició de 2026 amb 10 participants i 30 reptes. No crea usuaris d’Auth. Si ja l’havies carregat, conserva les dades existents. Tots els participants de demostració tenen les tres places ocupades. Per provar propostes, inscriu un perfil nou o prepara una edició oberta amb places lliures.
+
+La migració activa `pg_cron` quan està disponible i programa la comprovació al minut 7 de cada hora. Comprova que la consulta següent retorna una fila activa al projecte Supabase. Si el servidor no té l’extensió, la migració emet un avís. En aquest cas cal programar `select competition_private.check_time_awards()` cada hora amb el planificador de la base de dades i el rol `postgres`. Sense planificador, el perfil continua calculant el progrés en cada consulta, però l’avís temporal pot trigar fins a la pròxima operació del joc.
+
+```sql
+select jobname, schedule, active from cron.job where jobname = 'challenge-365-awards';
+```
 
 Amb Realtime operatiu al projecte, la migració configura [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes) sense haver de marcar taules a mà. No calen claus noves. Per comprovar-ho, aquesta consulta ha d’incloure `public.competition_changes`. És l’única taula que la fase 6 afegeix a la publicació. No hi afegeixis les taules del joc ni les de Storage.
 
@@ -37,6 +44,10 @@ where pubname = 'supabase_realtime';
 ```
 
 Mantén [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) activat i deixa `competition_private` fora dels esquemes exposats a la Data API.
+
+#### Si la fase 7 falla amb `42P01` perquè falta `public.season_activity`
+
+La vista es crea a la fase 6. Comprova que ets al projecte correcte. Si la fase 5 està instal·lada, executa [restore_phase6.sql](supabase/repairs/restore_phase6.sql) al SQL Editor com a `postgres`. Aquest fitxer de recuperació manual completa els elements de Realtime que falten i es pot repetir. Quan les columnes `activitat`, `revisions` i `disparador` tinguin valor, torna a executar [20261221040000_achievements.sql](supabase/migrations/20261221040000_achievements.sql) sencer en una consulta nova. No repeteixis la migració original de Realtime després de la reparació ni tornis a carregar el seed.
 
 ### 3. Crea i vincula els usuaris de prova
 
@@ -109,9 +120,38 @@ Obre [l’aplicació local](http://localhost:5173). Per comprovar la compilació
 
 Cal connexió per a la primera càrrega i per desar canvis. No hi ha cua d’escriptures fora de línia. Els reintents automàtics tenen una espera màxima de 30 segons. Si persisteix l’error, comprova la publicació, el servei Realtime i l’accés WebSocket del navegador.
 
-La subscripció cobreix les operacions del joc i les inscripcions de l’edició activa. El pas del temps, els canvis manuals de perfils, categories, vincles d’Auth o dates de temporada i l’espai de Storage no generen avisos propis. A **Validacions → Actualitza** pots forçar una lectura completa de l’edició. Si es revoca una inscripció, RLS impedeix rebre nous avisos d’aquella edició. Les dades ja carregades es retiren quan es torna a comprovar l’accés.
+La subscripció cobreix les operacions del joc, els avisos i les inscripcions de l’edició activa. Els canvis manuals de perfils, categories, vincles d’Auth o dates de temporada i l’espai de Storage no generen avisos propis. A **Validacions → Actualitza** pots forçar una lectura completa de l’edició. Si es revoca una inscripció, RLS impedeix rebre nous avisos d’aquella edició. Les dades ja carregades es retiren quan es torna a comprovar l’accés.
 
 Les consultes afectades es rellegeixen per edició, amb paginació. Per a competicions amb molts intents caldrà mesurar el cost de les vistes i del volum de metadades de validació.
+
+## Fase 7
+
+- **Tauler** compta els dies fins al tancament amb `today` i `ends_on` de Supabase. Inclou l’últim dia de Madrid. La pestanya activa torna a consultar el servidor en canviar de dia.
+- **Participants → Perfil** mostra punts, corones, conquestes, intents, duels i marques. Les dues persones d’un duel acumulen un intent. Els empats entren al denominador del percentatge de victòries. Sense duels, es mostra un guió. Els intents antics sense autor de registre respecten els permisos anteriors i el recompte visible pot ser inferior per a un participant que per a un administrador.
+- **Evolució** mostra la situació al final de cada dia amb activitat, amb una taula accessible i un filtre dels últims set dies amb dades. La RPC `score_history` reconstrueix els punts i els desempats des de l’inici amb les decisions oficials actuals. Una validació tardana pot canviar el passat. El sistema no conserva instantànies de com es veia el tauler abans de corregir un resultat ni les dates d’inscripció. Per als reptes antics sense data d’aprovació es pren l’inici de temporada. Si hi ha un resultat oficial anterior a l’aprovació, compta des d’aquell primer resultat.
+- **Participants → Rivalitats** compara dos membres de la mateixa edició. Les corones robades compten canvis directes de titular entre els rivals. Les conquestes es compten una vegada per repte del propietari original. El mapa permet obrir els reptes de cada parella.
+- **Campana → Notificacions** permet obrir el repte, l’intent o la sala de trofeus i marcar un avís o tota la bústia de l’edició com a llegida. Una prova avisa els revisors neutrals una vegada per intent. Si ja són testimonis, reben l’avís de testimoni. La RPC `read_notifications` només modifica la lectura del destinatari autenticat. Realtime reutilitza `competition_changes`. Mantén `notifications` fora de la publicació. No hi ha push ni enviaments externs.
+- **Historial → Palmarès** permet triar entre edicions pròpies tancades. Mostra tots els guanyadors en cas d’empat, la classificació final, les conquestes, els rècords i els reconeixements.
+
+### Sala de trofeus
+
+La RPC `season_insights` calcula les onze medalles amb l’historial oficial. El perfil mostra la primera data en què es va assolir cada fita i el millor progrés. Els desacords, les correccions i els canvis en els reptes disponibles poden modificar el resultat. Les medalles no sumen punts. Només es desen els avisos, amb una clau única per edició, destinatari, tipus i esdeveniment.
+
+| Medalla | Condició |
+| --- | --- |
+| Primera sang | Primera conquesta de l’edició del participant. |
+| Conqueridor | Cinc corones simultànies o totes les disponibles si n’hi ha menys. |
+| Fortalesa | Totes les corones pròpies disponibles, fins a tres, durant 90 dies seguits. |
+| Destronador | Tres reptes d’un rival. Si cap rival en té tres, s’aplica el màxim que ofereix un mateix rival. |
+| Invicte | Cinc victòries seguides en duel. Un empat o una derrota talla la ratxa. |
+| La revenja | Recuperar una corona perduda. |
+| Multidisciplinari | Conquestes en tres categories o totes les categories alienes disponibles si n’hi ha menys. |
+| Llarga vida al rei | Conservar una mateixa corona durant 100 dies seguits. |
+| Àrbitre | Aprovar deu resultats oficials diferents, incloses les validacions antigues. |
+| Col·leccionista | Conquerir deu reptes diferents o tots els aliens si n’hi ha menys. |
+| Perseverant | Cinc intents oficials sense conquesta en un mateix repte i una conquesta posterior. |
+
+Cap llindar zero desbloqueja una medalla. Els regnats s’aturen a la pèrdua de la corona o al tancament de l’edició. Es compten períodes complets de 24 hores. El total suma la durada de cada corona abans d’arrodonir a la baixa i pot superar la durada de l’edició. Una millora del campió conserva el regnat.
 
 ## Guia de la competició
 
@@ -137,7 +177,7 @@ La migració crea el bucket i les polítiques. No cal crear-los a mà. A **Stora
 3. Tanca la sessió i prova el botó de retrocés. Torna a entrar amb Gon i comprova el perfil i el rol. El tercer compte ha de veure l’avís de manca d’accés, sense dades de la competició.
 4. Des de `/login`, prem **Has oblidat la contrasenya?**. Obre l’enllaç al [mateix navegador i dispositiu](https://supabase.com/docs/guides/auth/sessions/pkce-flow), desa la contrasenya nova, tanca la sessió i comprova que hi pots tornar a entrar.
 5. Executa `npm test` i `npm run build`. Les proves del client simulen el canal i les lectures de dos comptes, inclosos els avisos repetits, les respostes tardanes, les desconnexions i el canvi d’edició. També cobreixen les pujades, els errors i les posicions compartides.
-6. **Només en una base local aïllada** amb les quatre migracions i el seed sense vincles previs, executa [permissions.sql](supabase/tests/permissions.sql), [game.sql](supabase/tests/game.sql) i [realtime.sql](supabase/tests/realtime.sql) com a `postgres`. Simulen identitats amb RLS i acaben amb `rollback`. La prova de Storage simula les metadades dins la transacció.
+6. **Només en una base local aïllada** amb les cinc migracions i el seed sense vincles previs, executa [permissions.sql](supabase/tests/permissions.sql), [game.sql](supabase/tests/game.sql), [realtime.sql](supabase/tests/realtime.sql) i [achievements.sql](supabase/tests/achievements.sql) com a `postgres`. Simulen identitats amb RLS i acaben amb `rollback`. La darrera prova comprova les medalles, dates, regnats, classificació reconstruïda, duplicats i permisos de lectura. La prova de Storage simula les metadades dins la transacció.
 7. En una còpia local descartable anomenada `game` seguida de dígits, configura `PGPORT`, `PGUSER` i, si escau, `PGPASSWORD`. Amb el client Node `pg` disponible a `NODE_PATH`, executa `node supabase/tests/concurrency.cjs game123` adaptant el nom. Obre connexions simultànies a 127.0.0.1 i deixa les dades de prova a la còpia.
 8. En un Supabase de prova, comprova amb comptes diferents l’enviament real d’una foto i un vídeo, la cancel·lació, l’accés signat i la denegació fora de l’edició. Contrasta l’espai amb el panell i prova dues valoracions oposades i una resolució neutral.
 9. En un Supabase local aïllat amb Realtime, obre dos perfils de navegador en una edició activa. Envia una marca superior al rècord des del primer amb el segon com a testimoni. Comprova que apareix a **Validacions** del segon, valida-la i compara posicions, punts, corones i activitat en tots dos perfils sense recarregar. Prova també una sol·licitud de duel i un rebuig. Confirma a la pestanya de xarxa que no es descarreguen proves.

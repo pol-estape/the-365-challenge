@@ -41,6 +41,7 @@ function fixture(t) {
     members: ['pol', 'gon'].map((id) => ({ participant: { id, name: id } })),
     challenges: [{ id: 'repte', category_id: 'a', owner_id: 'pol', champion_id: 'pol' }],
     categories: [{ id: 'a' }], attempts: [], events: [], proposals: [], duels: [], bests: [],
+    insights: [], history: [], notifications: [],
     scores: [{ participant_id: 'pol', position: 1, crowns: 1, points: 10 },
       { participant_id: 'gon', position: 2, crowns: 0, points: 0 }],
   }
@@ -57,7 +58,7 @@ function fixture(t) {
       listRevisions: () => Object.entries(revisions).map(([source, revision]) => ({ source, revision })),
       queries: Object.fromEntries(Object.keys(rows).map((key) => [key, () => {
         calls.push(key)
-        return structuredClone(rows[key])
+        return structuredClone(key === 'notifications' ? rows[key].filter((n) => n.participant_id === id) : rows[key])
       }])),
     }
     const load = (y, signal, previous, force) => loadCompetition(y, signal, previous, force, api)
@@ -106,11 +107,31 @@ test('Dos comptes veuen intents, validacions, corona i classificació sense dupl
     assert.equal(session.data.challengeById.repte.championId, 'gon')
     assert.equal(session.data.activity.length, 1)
     assert.equal(session.data.conquestHistory.length, 1)
-    assert.deepEqual(session.calls.sort(), ['attempts', 'attempts', 'bests', 'challenges', 'events', 'scores'])
+    assert.deepEqual(session.calls.sort(), ['attempts', 'attempts', 'bests', 'challenges', 'events', 'history', 'insights', 'scores'])
   }
   b.channel.emit()
   await tick()
-  assert.equal(b.calls.length, 6)
+  assert.equal(b.calls.length, 8)
+})
+
+test('Un avís rellegeix la bústia pròpia i el progrés sense duplicats ni canvis de puntuació', async (t) => {
+  const { login, tick, change, rows } = fixture(t)
+  const a = await login('pol')
+  const b = await login('gon')
+  rows.notifications.push({ id: '1', kind: 'medal', participant_id: 'pol', read_at: null })
+  rows.insights.push({ participant_id: 'pol', longest_reign: 100 })
+  change('notifications')
+  change('notifications')
+  await tick()
+  assert.deepEqual(a.calls, ['notifications', 'insights'])
+  assert.equal(a.data.notifications.length, 1)
+  assert.equal(b.data.notifications.length, 0)
+  assert.equal(a.data.insights[0].longest_reign, 100)
+  assert.equal(a.data.leaderboard[0].points, 10)
+  rows.notifications[0].read_at = '2026-05-01'
+  change('notifications')
+  await tick()
+  assert.equal(a.data.notifications[0].read_at, '2026-05-01')
 })
 
 test('L’aprovació d’un repte actualitza la corona i el rebuig d’un intent el treu dels pendents', async (t) => {

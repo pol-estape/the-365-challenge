@@ -15,6 +15,9 @@ const ParticipantsPage = lazy(() => import('./pages/ParticipantsPage.jsx'))
 const RulesPage = lazy(() => import('./pages/RulesPage.jsx'))
 const ReviewsPage = lazy(() => import('./pages/ReviewsPage.jsx'))
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'))
+const RivalriesPage = lazy(() => import('./pages/RivalriesPage.jsx'))
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage.jsx'))
+const HallOfFamePage = lazy(() => import('./pages/HallOfFamePage.jsx'))
 
 export default function App() {
   return (
@@ -35,6 +38,9 @@ export default function App() {
             <Route path="participants" element={<ParticipantsPage />} />
             <Route path="participants/:participantId" element={<ParticipantDetailPage />} />
             <Route path="historial" element={<HistoryPage />} />
+            <Route path="rivalitats" element={<RivalriesPage />} />
+            <Route path="notificacions" element={<NotificationsPage />} />
+            <Route path="palmares" element={<HallOfFamePage />} />
             <Route path="validacions" element={<ReviewsPage />} />
             <Route path="administracio" element={<AdminPage />} />
             <Route path="reglament" element={<RulesPage />} />

@@ -7,6 +7,7 @@ export function watchCompetition(client, initial, { onData, onStatus }, browser 
   const { year } = initial.competition.season
   let snapshot = initial
   let channel, retry, timer, request
+  let dateCheck
   let stopped = false
   let subscribed = false
   let pending = false
@@ -125,6 +126,7 @@ export function watchCompetition(client, initial, { onData, onStatus }, browser 
 
   function stop() {
     stopped = true
+    clearInterval(dateCheck)
     browser.removeEventListener('offline', offline)
     browser.removeEventListener('online', connect)
     browser.document.removeEventListener('visibilitychange', resume)
@@ -134,6 +136,14 @@ export function watchCompetition(client, initial, { onData, onStatus }, browser 
   browser.addEventListener('offline', offline)
   browser.addEventListener('online', connect)
   browser.document.addEventListener('visibilitychange', resume)
+  // El rellotge local només desperta la consulta. La data vàlida ve del servidor.
+  const madrid = new Intl.DateTimeFormat('ca', { timeZone: 'Europe/Madrid' })
+  let day = madrid.format()
+  dateCheck = setInterval(() => {
+    const now = madrid.format()
+    if (day !== now) resume()
+    day = now
+  }, 60000)
   connect()
   return { stop, refresh: () => schedule(true, 0), saved: () => schedule() }
 }

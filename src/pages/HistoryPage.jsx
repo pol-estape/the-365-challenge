@@ -13,6 +13,7 @@ export default function HistoryPage() {
 
   return <>
     <PageHeading icon={History} title="Historial d’activitat" description="Resultats validats, duels, rècords, corones i conquestes per data de la prova." />
+    <Link to="/palmares" className="text-link mb-5">Palmarès de les edicions anteriors</Link>
     <div className="game-form mb-5 items-end sm:grid-cols-2">
       <label>Participant<select value={participant} onChange={(e) => setParticipant(e.target.value)}>
         <option value="">Tots els participants</option>

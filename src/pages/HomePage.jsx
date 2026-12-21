@@ -5,6 +5,7 @@ import ActivityList from '../components/ActivityList.jsx'
 import { ParticipantLink } from '../components/Avatar.jsx'
 import StatCard from '../components/StatCard.jsx'
 import { useCompetition } from '../hooks/useCompetition.js'
+import { daysLeft } from '../utils/statistics.js'
 
 function Position({ position }) {
   const badge = useRef(null)
@@ -64,13 +65,15 @@ function Leaderboard() {
 }
 
 export default function HomePage() {
-  const { activity, conquestHistory, currentChallenges, leaderboard } = useCompetition()
+  const { activity, conquestHistory, currentChallenges, leaderboard, season } = useCompetition()
+  const days = daysLeft(season)
   return (
     <>
       <section className="hero relative overflow-hidden rounded-2xl border" aria-labelledby="hero-title">
         <div className="relative z-10 px-5 pt-7 sm:w-1/2 sm:py-9 sm:pr-0 sm:pl-8 xl:pl-10">
           <p className="mb-3 inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.19em] text-accent uppercase sm:text-xs">
-            <Swords size={16} aria-hidden="true" /> La competició anual
+            <Swords size={16} aria-hidden="true" />
+            {season.closed ? 'Edició finalitzada' : days === 1 ? 'Últim dia' : `Queden ${days} dies`}
           </p>
           <h1 id="hero-title" className="font-display leading-[1.02] font-extrabold tracking-[-0.055em]">
             Conquereix<br /> <span className="text-accent">la corona.</span>

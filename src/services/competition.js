@@ -61,17 +61,22 @@ function indexById(rows) {
   return Object.fromEntries(rows.map((item) => [item.id, item]))
 }
 
-const official = ['challenges', 'events', 'scores', 'bests']
+const official = ['challenges', 'events', 'scores', 'bests', 'insights', 'history']
 const affected = {
   proposals: ['proposals'],
   challenges: official,
   attempts: ['attempts'],
-  reviews: ['attempts'],
+  reviews: ['attempts', 'insights'],
+  notifications: ['notifications', 'insights'],
   validations: ['attempts', ...official],
   duels: ['duels'],
 }
 
 const queries = {
+  notifications: (year, signal) => read(forSeason('notifications', year)
+    .order('created_at', { ascending: false }).order('id'), signal),
+  insights: (y, signal) => read(getSupabase().rpc('season_insights', { y }, { count: 'exact' }).order('participant_id'), signal),
+  history: (y, signal) => read(getSupabase().rpc('score_history', { y }, { count: 'exact' }).order('participant_id'), signal),
   members: listParticipants,
   challenges: listChallenges,
   categories: (_, signal) => listCategories(signal),
@@ -81,6 +86,14 @@ const queries = {
   proposals: (year, signal) => read(forSeason('proposals', year).order('id'), signal),
   duels: (year, signal) => read(forSeason('duel_schedule', year).order('requested_at').order('id'), signal),
   bests: (year, signal) => read(forSeason('personal_bests', year).order('challenge_id').order('place').order('participant_id'), signal),
+}
+
+export async function loadArchive(year, signal) {
+  const [members, scores, challenges, events, insights] = await Promise.all(
+    ['members', 'scores', 'challenges', 'events', 'insights'].map((key) => queries[key](year, signal)),
+  )
+  const leaderboard = rankParticipants(members.map(({ participant }) => participant), scores)
+  return { leaderboard, challenges, events, insights }
 }
 
 function listRevisions(year, signal) {
@@ -166,6 +179,9 @@ function buildCompetition(seasons, edition, rows) {
     me: participantById[edition.participant_id],
     role: edition.role,
     proposals, duels, bests,
+    notifications: rows.notifications,
+    insights: rows.insights,
+    history: rows.history,
     results: attempts.map((attempt) => {
       const decision = Array.isArray(attempt.validations) ? attempt.validations[0] : attempt.validations
       return {
