@@ -15,7 +15,7 @@ function Edition({ year }) {
     if (isCurrentSeason) return
     const controller = new AbortController()
     setFailed(false)
-    loadArchive(year, controller.signal).then((archive) => {
+    loadArchive(year, controller.signal, competition.seasons.find(s => s.year === year)?.medal_league).then((archive) => {
       if (!controller.signal.aborted) setData(archive)
     }).catch(() => {
       if (!controller.signal.aborted) setFailed(true)
@@ -27,7 +27,7 @@ function Edition({ year }) {
     leaderboard: competition.leaderboard,
     challenges: competition.currentChallenges,
     events: competition.activity,
-    insights: competition.insights,
+    insights: competition.insights, league: competition.league,
   } : data
 
   if (!isCurrentSeason && failed) return <p role="alert" className="game-panel">No s’ha pogut llegir el palmarès.
@@ -75,17 +75,20 @@ function Edition({ year }) {
         {longest > 0 && <p>Regnat més llarg · {insights.filter((p) => p.longest_reign === longest).map((p) => name(p.participant_id)).join(', ')} · {longest} dies</p>}
         {awards.length ? awards.map((p) => <p key={p.id}><strong>{name(p.id)}</strong> · {p.names.join(', ')}</p>) : <p>Cap medalla aconseguida.</p>}
       </section>
-      <section className="game-panel">
+      {archive.league ? <section className="game-panel">
+        <h2>Campions finals</h2>
+        {challenges.map(c => <p key={c.id}><strong>{c.title}</strong> · {name(c.champion)} · KING</p>)}
+      </section> : <section className="game-panel">
         <h2>Rècords finals</h2>
         {records.length ? records.map((c) => <p key={c.id}><strong>{c.title}</strong> · {name(c.champion_id)} · {formatRecord(c.record, c.unit)}</p>) : <p>No hi ha reptes mesurables.</p>}
-      </section>
+      </section>}
     </div>
   </>
 }
 
 export default function HallOfFamePage() {
-  const { seasons } = useCompetition()
-  const closed = seasons.filter((s) => s.ends_on < s.today)
+  const { seasons, season } = useCompetition()
+  const closed = seasons.filter((s) => (s.medal_league === false && s.year <= 2026) || s.ends_on < s.today || (s.year === season.year && season.closed))
   const [selection, setSelection] = useState(null)
   const year = closed.find((s) => s.year === selection)?.year ?? closed[0]?.year
   return <>

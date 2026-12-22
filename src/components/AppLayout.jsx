@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Bell, ShieldCheck, Settings, Trophy, UsersRound } from 'lucide-react'
 import { BookOpen, CalendarDays, ChevronRight, Crown, History, LayoutDashboard, Swords, Users } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
@@ -7,6 +7,20 @@ import { InstallPrompt, OfflineNotice, UpdateBanner } from './PwaControls.jsx'
 import SignOutButton from './SignOutButton.jsx'
 import { useCompetition } from '../hooks/useCompetition.js'
 import { useOnlineStatus } from '../hooks/usePwa.js'
+
+const LeaguePage = lazy(() => import('../pages/LeaguePage.jsx'))
+const leagueNavigation = [
+  { to: '/', label: 'Tauler', icon: LayoutDashboard },
+  { to: '/reptes', label: 'Medalles', icon: Trophy },
+  { to: '/duels', label: 'Duels', icon: Swords },
+  { to: '/validacions', label: 'Validacions', icon: ShieldCheck },
+  { to: '/rivalitats', label: 'Rivalitats', icon: UsersRound },
+  { to: '/palmares', label: 'Palmarès', icon: Trophy },
+  { to: '/administracio', label: 'Administració', icon: Settings, admin: true },
+  { to: '/participants', label: 'Participants', icon: Users },
+  { to: '/historial', label: 'Historial', icon: History },
+  { to: '/reglament', label: 'Reglament', icon: BookOpen },
+]
 
 const navigation = [
   { to: '/', label: 'Tauler', icon: LayoutDashboard },
@@ -28,11 +42,11 @@ const connectionLabels = {
 }
 
 function Navigation({ mobile = false }) {
-  const { role } = useCompetition()
+  const { role, league } = useCompetition()
   return (
-    <nav aria-label="Navegació principal" className={mobile ? 'flex justify-evenly gap-0.5 overflow-x-auto' : 'grid gap-1.5'}>
-      {navigation.filter((item) => (!item.admin || role === 'admin') && (!mobile || (!item.admin && !item.desktop))).map(({ to, label, icon: Icon }) => (
-        <NavLink key={to} to={to} end={to === '/'} className={mobile ? 'nav-mobile min-w-0 flex-1' : 'nav-desktop'}>
+    <nav aria-label="Navegació principal" className={mobile ? 'flex gap-0.5 overflow-x-auto' : 'grid gap-1.5'}>
+      {(league ? leagueNavigation : navigation).filter((item) => (!item.admin || role === 'admin') && (!mobile || (!item.admin && !item.desktop))).map(({ to, label, icon: Icon }) => (
+        <NavLink key={to} to={to} end={to === '/'} className={mobile ? 'nav-mobile min-w-16 flex-1' : 'nav-desktop'}>
           <Icon aria-hidden="true" size={mobile ? 18 : 19} />
           {mobile && to === '/validacions' ? 'Validar' : mobile && to === '/participants' ? 'Grup' : label}
         </NavLink>
@@ -43,24 +57,28 @@ function Navigation({ mobile = false }) {
 
 function Brand() {
   return (
-    <Link to="/" className="flex w-fit items-center gap-3" aria-label="The 365 Challenge, tauler">
+    <Link to="/" className="flex w-fit items-center gap-3" aria-label="Communist Medal League, tauler">
       <span className="brand-icon grid size-10 shrink-0 place-items-center rounded-xl">
         <Crown size={23} strokeWidth={2.25} aria-hidden="true" />
       </span>
-      <span className="font-display text-[15px] leading-tight font-extrabold tracking-tight sm:text-[17px]">The <span className="text-gold">365</span> Challenge</span>
+      <span className="font-display text-[15px] leading-tight font-extrabold tracking-tight sm:text-[17px]">Communist <span className="text-gold">Medal</span> League</span>
     </Link>
   )
 }
 
 export default function AppLayout() {
-  const { season, seasons, selectYear, me, role, participantById, challengeById, connection, refresh, notifications } = useCompetition()
+  const { league, season, seasons, selectYear, me, role, participantById, challengeById, connection, refresh, notifications } = useCompetition()
   const online = useOnlineStatus()
   const isOffline = !online || connection === 'offline'
   const statusKey = isOffline ? 'offline' : connection
   const unread = notifications.filter((n) => !n.read_at).length
+  const requests = league?.matches.filter((game) =>
+    game.status === 'pending' && game.proposed_by !== me.id &&
+    [game.defender, game.challenger].includes(me.id)
+  ).length
   const { pathname } = useLocation()
   const { challengeId, participantId } = useParams()
-  const activeSection = navigation.find(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
+  const activeSection = (league ? leagueNavigation : navigation).find(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
   const challenge = Object.hasOwn(challengeById, challengeId) ? challengeById[challengeId] : undefined
   const participant = Object.hasOwn(participantById, participantId) ? participantById[participantId] : undefined
   const detailTitle = challenge?.title ?? participant?.name
@@ -69,7 +87,7 @@ export default function AppLayout() {
   const previousPath = useRef(pathname)
 
   useEffect(() => {
-    document.title = `${pageTitle} · The 365 Challenge`
+    document.title = `${pageTitle} · Communist Medal League`
     if (previousPath.current !== pathname) {
       window.scrollTo(0, 0)
       mainRef.current?.focus({ preventScroll: true })
@@ -122,6 +140,12 @@ export default function AppLayout() {
                 {seasons.map(({ year }) => <option key={year} value={year}>{year}</option>)}
               </select>
             ) : <span className="season-pill max-sm:hidden" aria-label={`Temporada ${season.year}`}><span aria-hidden="true" />Temporada {season.year}</span>}
+            {league && season.active && requests > 0 && (
+              <Link to="/duels" className="arrow-link relative" aria-label={`Duels per respondre, ${requests}`}>
+                <Swords size={20} aria-hidden="true" />
+                <span className="absolute -top-1 -right-1 rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">{requests}</span>
+              </Link>
+            )}
             <Link to="/notificacions" className="arrow-link relative" aria-label={`Notificacions, ${unread} sense llegir`}>
               <Bell size={20} aria-hidden="true" />
               {unread > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">{unread > 99 ? '99+' : unread}</span>}
@@ -151,7 +175,7 @@ export default function AppLayout() {
         )}
         {!season.active && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm font-bold text-gold">{season.closed ? 'Temporada tancada. La classificació és definitiva.' : 'La temporada encara no ha començat.'}</p>}
         <Suspense fallback={<p role="status">Carregant la pàgina…</p>}>
-          <Outlet />
+          {league ? <LeaguePage /> : <Outlet />}
         </Suspense>
       </main>
 

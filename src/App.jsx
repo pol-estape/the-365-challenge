@@ -41,6 +41,7 @@ export default function App() {
             <Route path="rivalitats" element={<RivalriesPage />} />
             <Route path="notificacions" element={<NotificationsPage />} />
             <Route path="palmares" element={<HallOfFamePage />} />
+            <Route path="duels" element={<ChallengesPage />} />
             <Route path="validacions" element={<ReviewsPage />} />
             <Route path="administracio" element={<AdminPage />} />
             <Route path="reglament" element={<RulesPage />} />

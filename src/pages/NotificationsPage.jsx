@@ -25,7 +25,7 @@ function destination(n) {
 }
 
 export default function NotificationsPage() {
-  const { notifications, season, challengeById, saved, connection } = useCompetition()
+  const { league, notifications, season, challengeById, saved, connection } = useCompetition()
   const online = useOnlineStatus()
   const offline = !online || connection === 'offline'
   const [busy, setBusy] = useState(false)
@@ -57,12 +57,14 @@ export default function NotificationsPage() {
     {!notifications.length ? <p className="game-panel">Encara no tens notificacions en aquesta edició.</p> :
       <ol className="panel divide-y divide-line">
         {notifications.map((n) => {
+          const match = league?.matches.find(g => String(g.id) === n.subject.split(':')[0])
+          const to = match ? (match.status === 'finished' ? '/historial' : n.kind === 'duel' ? '/duels' : '/validacions') : destination(n)
           const Icon = { lost: Crown, recovered: Crown, medal: Medal, duel: Swords }[n.kind] ?? ShieldCheck
           return <li key={n.id} className="flex items-start gap-3 p-4 sm:p-5">
             <span className={`icon-tile size-10 ${n.read_at ? 'tone-blue' : ''}`}><Icon size={20} aria-hidden="true" /></span>
             <div className="min-w-0 flex-1 text-sm">
-              <Link to={destination(n)} className={`hover:text-accent hover:underline ${n.read_at ? 'text-muted' : 'font-bold'}`}>
-                {labels[n.kind]} · {n.kind === 'medal' ? n.subject : challengeById[n.challenge_id]?.title}
+              <Link to={to} className={`hover:text-accent hover:underline ${n.read_at ? 'text-muted' : 'font-bold'}`}>
+                {labels[n.kind]} · {n.kind === 'medal' ? n.subject : challengeById[match?.medal ?? n.challenge_id]?.title}
               </Link>
               <p className="mt-1 text-xs text-muted">
                 <time dateTime={n.created_at}>{dateFormat.format(new Date(n.created_at))}</time> · {n.read_at ? 'Llegida' : 'Sense llegir'}

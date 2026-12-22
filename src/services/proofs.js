@@ -113,7 +113,7 @@ export async function saveResult(args, files, signal, progress, client = getSupa
     }
     signal.throwIfAborted()
     progress(100)
-    const { data } = await client.rpc('submit_result', { ...args, links, files: paths }).throwOnError()
+    const { data } = await client.rpc(args.game ? 'league_submit' : 'submit_result', { ...args, links, files: paths }).throwOnError()
     if (data === 'already_registered' && paths.length) await cleanUploads(args.y, paths, client)
   } catch (error) {
     if (paths.length) await cleanUploads(args.y, paths, client).catch(() => {

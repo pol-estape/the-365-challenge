@@ -1,6 +1,6 @@
-# The 365 Challenge
+# Communist Medal League
 
-Competició anual entre amics. Cada participant proposa tres reptes i pot conquerir les corones dels altres durant la temporada.
+Cada participant defensa un bronze, una plata i un or. Les medalles guanyades es conserven i la corona canvia de mans quan cau el campió. El reglament és a /reglament.
 
 L’aplicació és una **PWA** (Progressive Web App) preparada per desplegar-se a **Vercel** amb **Supabase** (Auth, PostgreSQL, RPC, Realtime i Storage privat). Cal una sessió de Supabase Auth amb perfil vinculat i inscripció. PostgreSQL comprova la identitat, el rol, l’edició i els terminis en cada operació. El navegador només pot llegir les taules autoritzades i invocar les RPC del joc.
 
@@ -23,13 +23,14 @@ Al [Dashboard de Supabase](https://supabase.com/dashboard), obre el projecte i e
 
 ### 2. Aplica les migracions
 
-A **SQL Editor**, utilitza el rol `postgres`. Executa cada fitxer complet en una consulta separada, només una vegada i en ordre. **Si ja tens la fase 7 aplicada, no cal executar cap migració nova.** Si et falta alguna fase anterior, comença per la primera que no hagis aplicat. Aplica les migracions abans de desplegar aquesta versió del frontend.
+A **SQL Editor**, utilitza el rol `postgres`. Executa cada fitxer complet en una consulta separada, només una vegada i en ordre. **Si ja tens la fase 7 aplicada, executa només la sisena migració.** Si et falta alguna fase anterior, comença per la primera que no hagis aplicat. Aplica les migracions abans de desplegar aquesta versió del frontend.
 
 1. [20261221000000_competition.sql](supabase/migrations/20261221000000_competition.sql) — Esquema base, RLS inicial i vistes de la competició.
 2. [20261221010000_auth.sql](supabase/migrations/20261221010000_auth.sql) — Rols per temporada, vista `my_competitions` i polítiques d’autenticació.
 3. [20261221020000_game.sql](supabase/migrations/20261221020000_game.sql) — Motor del joc, RPC i bucket privat `challenge-proofs` amb polítiques RLS restrictives. Requereix Storage disponible i el nom de bucket lliure.
 4. [20261221030000_realtime.sql](supabase/migrations/20261221030000_realtime.sql) — Taula `competition_changes`, disparadors, publicació `supabase_realtime` i vista `season_activity`.
 5. [20261221040000_achievements.sql](supabase/migrations/20261221040000_achievements.sql) — Medalles, evolució històrica (`score_history`), notificacions personals amb RLS i comprovació horària.
+6. [20261222000000_medal_league.sql](supabase/migrations/20261222000000_medal_league.sql) — Històric de 2026, inscripcions de 2027, aprovacions, duels i classificació.
 
 Comprova al SQL Editor que `pg_cron` i `supabase_realtime` estan configurats:
 
@@ -54,8 +55,8 @@ La vista es crea a la fase 6. Si la fase 5 està instal·lada, executa [restore_
 ### 3. Separa les dades de prova de les dades reals
 
 - **Recomanat (màxima seguretat):** crea **dos projectes separats de Supabase** (tots dos dins del pla gratuït si tens espai, o un projecte local aïllat amb `supabase start` per a proves i un únic projecte remot per a la competició real).
-  - Projecte de **proves / staging**: aplica les 5 migracions + `seed.sql` + comptes ficticis. Fes-lo servir a `.env.local` i, si vols, a l’entorn *Preview* de Vercel.
-  - Projecte de **producció (real)**: aplica **només les 5 migracions**, **mai executis `supabase/seed.sql`**. Crea manualment les categories, la temporada real, els perfils i els comptes reals.
+  - Projecte de **proves / staging**: aplica les 6 migracions + `seed.sql` + comptes ficticis. Fes-lo servir a `.env.local` i, si vols, a l’entorn *Preview* de Vercel.
+  - Projecte de **producció (real)**: aplica **només les 6 migracions**, **mai executis `supabase/seed.sql`**. Crea manualment les categories, la temporada real, els perfils i els comptes reals.
 - **Si has de reutilitzar un sol projecte:** evita barrejar participants o reptes de prova dins la mateixa temporada (`season_year`). No esborris dades existents a la brava ni executis SQL destructiu sobre una temporada real. Quan comencis la competició real, crea una temporada nova amb el seu any real i inscriu-hi només els comptes reals.
 
 ### 4. Crea els comptes dels participants i vincula’ls
@@ -78,7 +79,7 @@ on conflict (id) do nothing;
 begin;
 
 insert into public.seasons (year, starts_on, ends_on, crown_points, conquest_points)
-values (2026, '2026-01-01', '2026-12-31', 10, 5)
+values (2027, '2027-01-01', '2027-12-31', 0, 0)
 on conflict (year) do nothing;
 
 insert into public.participants (id, name, username, initials, color, bio)
@@ -89,8 +90,8 @@ on conflict (id) do nothing;
 
 insert into public.season_participants (season_year, participant_id, role)
 values
-  (2026, 'pol', 'admin'),
-  (2026, 'gon', 'participant')
+  (2027, 'pol', 'admin'),
+  (2027, 'gon', 'participant')
 on conflict (season_year, participant_id) do nothing;
 
 insert into competition_private.accounts (participant_id, user_id)
@@ -118,29 +119,11 @@ order by sp.season_year desc, p.name;
 
 ### 5. Prepara una nova edició de la competició
 
-El canvi d’edició conserva intacte tot l’historial i el **Palmarès** de les temporades anteriors.
+La sisena migració conserva el 2026 com a històric. Si existeix el 2026 i encara no existeix el 2027, crea el 2027 amb els mateixos participants i rols, sense activitats. Si el 2027 ja existeix, activa el nou reglament i hi afegeix les inscripcions que falten sense sobreescriure els rols existents.
 
-1. Afegeix la nova temporada a `public.seasons` (les dates han de coincidir amb l’any `year` i el motor del joc sempre aplica 10 punts per corona, 5 per conquesta, 5 per completar els tres reptes d’un rival i 2 per segon lloc):
+Per a una edició nova, insereix l’any a `public.seasons` de l’1 de gener al 31 de desembre amb `medal_league=true` i posa a zero els camps antics `crown_points` i `conquest_points`. Inscriu els membres a `public.season_participants` abans de votar. A **Medalles**, cada líder o administrador redacta les tres activitats. Tots els inscrits han d’aprovar cada activitat abans de l’1 de gener. Editar-la reinicia les aprovacions.
 
-```sql
-begin;
-
-insert into public.seasons (year, starts_on, ends_on, crown_points, conquest_points)
-values (2027, '2027-01-01', '2027-12-31', 10, 5);
-
--- Inscriu els participants existents (reutilitzen el seu vincle d’Auth) i assigna l’administrador
-insert into public.season_participants (season_year, participant_id, role)
-values
-  (2027, 'pol', 'admin'),
-  (2027, 'gon', 'participant');
-
-commit;
-```
-
-2. Si s’incorpora algun participant nou, crea el seu compte a Supabase Auth, afegeix la fila a `public.participants`, vincula’l a `competition_private.accounts` i inscriu-lo a `public.season_participants`.
-3. Opcionalment, designa un segon administrador neutral (`role = 'admin'`) per poder resoldre desacords si el primer participa en l’intent.
-4. Abans de començar l’edició (o durant la temporada), cada participant pot proposar fins a **3 reptes** des de **Reptes → + Proposa un repte** i l’administrador els aprova o rebutja a **Administració**. Quan arriba el primer dia (`starts_on`), les normes dels reptes aprovats queden protegides automàticament.
-5. Els participants podran alternar entre l’edició nova i les anteriors amb el selector de temporada de la capçalera i consultar les edicions tancades a **Historial → Palmarès**.
+A **Duels**, la contrapart accepta la cita o proposa un canvi. El líder registra el guanyador tan bon punt acaba el duel amb una prova privada, un enllaç o un testimoni neutral. A **Validacions**, un tercer participant ha de confirmar el resultat abans del tancament. Sense prova, només poden validar els testimonis seleccionats. Les denegacions requereixen un motiu i permeten una correcció o una resolució administrativa neutral. L’hora del registre determina FIRST, la immunitat de 48 hores del defensor per activitat i el desempat per última medalla. Les hores són de Madrid. KING es calcula en consultar la classificació després del tancament. El líder només puntua per una activitat pròpia si acaba amb la corona i no rep FIRST ni una medalla de desempat per defensar-la.
 
 ## Execució local
 
@@ -172,7 +155,7 @@ La previsualització de `dist/` sol estar disponible a `http://localhost:4173`. 
 
 El projecte inclou [vercel.json](vercel.json) amb:
 
-- Rewrites compatibles amb React Router (evita errors 404 en recarregar o obrir rutes directament com `/reptes/tetris` o `/nova-contrasenya`, sense interferir amb `/assets/`, `/icons/`, `/sw.js`, `/manifest.webmanifest`, `/offline.html` o `/favicon.png`).
+- Rewrites compatibles amb React Router (evita errors 404 en recarregar o obrir rutes directament com `/reptes` o `/nova-contrasenya`, sense interferir amb `/assets/`, `/icons/`, `/sw.js`, `/manifest.webmanifest`, `/offline.html` o `/favicon.png`).
 - Capçaleres de seguretat (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` i `Content-Security-Policy` preparada per a `*.supabase.co`).
 - Capçaleres de memòria cau adequades: `max-age=0, must-revalidate` per a `sw.js`, `index.html`, `offline.html` i `manifest.webmanifest`, i `immutable` durant un any per a `/assets/*` (noms amb hash).
 
@@ -231,7 +214,7 @@ El projecte inclou [vercel.json](vercel.json) amb:
 - En perdre connexió, canviar d’edició o tancar sessió es netegen les consultes pendents, els temporitzadors i la subscripció.
 - L’indicador de la capçalera mostra **Connectat**, **Reconnectant…**, **Sense connexió** o **Error de connexió**. A **Validacions → Actualitza** pots forçar una lectura completa de l’edició.
 
-## Medalles, estadístiques, palmarès i guia de joc
+## Històric de 2026 · Medalles, estadístiques, palmarès i guia de joc
 
 - **Tauler** mostra els dies fins al tancament (hora de Madrid) i la classificació oficial.
 - **Reptes** permet proposar reptes (fins a 3 places entre pendents i aprovats), registrar marques (els temps amb unitat `time` s’introdueixen en segons) i gestionar duels (24 h per acceptar, 7 dies per jugar, 1 mes de pausa des de la sol·licitud).
@@ -244,12 +227,9 @@ El projecte inclou [vercel.json](vercel.json) amb:
 
 ## Validació
 
-1. Obre `/reptes/tetris` en una finestra privada. Ha d’aparèixer `/login`. Entra amb un compte vinculat i comprova que tornes al repte. Recarrega la pàgina (sense error 404).
+1. Obre `/reptes` en una finestra privada. Ha d’aparèixer `/login`. Entra amb un compte vinculat i comprova que tornes al repte. Recarrega la pàgina (sense error 404).
 2. Comprova que un compte sense vincular veu l’avís de manca d’accés, sense dades de la competició.
 3. Des de `/login`, prem **Has oblidat la contrasenya?**. Obre l’enllaç al [mateix navegador i dispositiu](https://supabase.com/docs/guides/auth/sessions/pkce-flow), desa la contrasenya nova, tanca sessió i comprova l’accés.
 4. Executa `npm test` i `npm run build` (cobreix proves, Realtime, estadístiques, service worker, manifest, `vercel.json`, variables d’entorn i bloqueig offline).
-5. **Només en una base local aïllada** amb les cinc migracions i `seed.sql` sense vincles previs, executa [permissions.sql](supabase/tests/permissions.sql), [game.sql](supabase/tests/game.sql), [realtime.sql](supabase/tests/realtime.sql) i [achievements.sql](supabase/tests/achievements.sql) com a `postgres`.
-6. En una còpia local descartable `game<dígits>`, amb `PGPORT`, `PGUSER` i `pg` a `NODE_PATH`, executa `node supabase/tests/concurrency.cjs game123`.
-7. Amb `npm run preview` o un desplegament de prova a Vercel, verifica en mòbil (Android i iOS) la instal·lació de la PWA, l’avís offline, el bloqueig d’escriptures sense connexió i l’actualització de versió del service worker.
-8. En un Supabase de prova, comprova amb comptes diferents la pujada real d’una foto i un vídeo, la cancel·lació, l’accés signat, la denegació fora de l’edició, dues valoracions oposades i la resolució neutral.
-9. En dos navegadors en directe, comprova la sincronització Realtime sense recarregar, la desconnexió/reconnexió i que no es descarreguen proves automàticament a la pestanya de xarxa.
+5. En una base **local aïllada** amb les sis migracions i el seed sense vincles previs, executa [league.sql](supabase/tests/league.sql) com a `postgres`. La prova crea comptes temporals i acaba amb `rollback`.
+6. Comprova amb dos comptes locals que la proposta, l’aprovació i la cita es veuen en directe. Verifica amb `npm run preview` la instal·lació de la PWA i el bloqueig d’escriptures fora de línia.

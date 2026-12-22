@@ -8,7 +8,7 @@ import { useCompetition } from '../hooks/useCompetition.js'
 import { useOnlineStatus } from '../hooks/usePwa.js'
 import { getSupabase } from '../services/supabase.js'
 
-function StorageUsage() {
+export function StorageUsage() {
   const { season } = useCompetition()
   const online = useOnlineStatus()
   const [mb, setMb] = useState(null)

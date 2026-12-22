@@ -12,13 +12,13 @@
   --font-sans: "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI", system-ui, sans-serif;
   --color-sidebar: #fff;
-  --color-canvas: #f4f7fc;
+  --color-canvas: #f7f2e7;
   --color-panel: #fff;
-  --color-field: #f3f7fd;
-  --color-line: #dce5f1;
-  --color-ink: #172e55;
-  --color-muted: #526580;
-  --color-accent: #1d51c1;
+  --color-field: #faf4e9;
+  --color-line: #e4d7bf;
+  --color-ink: #311f1c;
+  --color-muted: #705b53;
+  --color-accent: #ae201b;
   --color-gold: #925700;
   --color-honey: #ffbf35;
   --color-hero-copy: #334e71;
@@ -100,7 +100,7 @@
   }
 
   .nav-desktop.active {
-    @apply bg-blue-50 text-accent;
+    @apply bg-red-50 text-accent;
   }
 
   .nav-mobile {
@@ -108,7 +108,7 @@
   }
 
   .nav-mobile.active {
-    @apply bg-blue-50 text-accent;
+    @apply bg-red-50 text-accent;
   }
 
   .mobile-bar {
@@ -118,11 +118,11 @@
   }
 
   .season-pill {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1.5 text-[10px] font-semibold text-accent sm:gap-2 sm:px-3 sm:text-xs;
+    @apply inline-flex items-center gap-1.5 rounded-full border border-red-100 bg-red-50 px-2.5 py-1.5 text-[10px] font-semibold text-accent sm:gap-2 sm:px-3 sm:text-xs;
   }
 
   .season-pill > span {
-    @apply size-1.5 rounded-full bg-blue-600;
+    @apply size-1.5 rounded-full bg-red-700;
   }
 
   .panel {
@@ -154,7 +154,7 @@
   }
 
   .tone-violet { --tone: #6841bb; --tint: #f1ebff; }
-  .tone-blue { --tone: var(--color-accent); --tint: #e6efff; }
+  .tone-blue { --tone: var(--color-accent); --tint: #fce9df; }
   .tone-green { --tone: #08715a; --tint: #dcf8ef; }
   .tone-red { --tone: #ad4131; --tint: #ffebe6; }
   .tone-pink { --tone: #a63171; --tint: #ffe8f5; }
@@ -221,12 +221,12 @@
   .page-heading {
     background:
       radial-gradient(ellipse at 100% 0%, #ffe6a3a6, transparent 40%),
-      linear-gradient(115deg, #fff, #deeeff);
+      linear-gradient(115deg, #fff, #f9ead7);
   }
 
   .primary-button {
-    @apply inline-flex min-h-11 items-center justify-center gap-2.5 rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-800;
-    box-shadow: 0 4px 12px #164cbb26;
+    @apply inline-flex min-h-11 items-center justify-center gap-2.5 rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-red-900;
+    box-shadow: 0 4px 12px #8c130e26;
   }
 
   .text-link {
@@ -234,7 +234,7 @@
   }
 
   .arrow-link {
-    @apply inline-grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-blue-50 hover:text-accent;
+    @apply inline-grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-red-50 hover:text-accent;
   }
 
   .field {
@@ -244,4 +244,63 @@
   .skip-link {
     @apply fixed top-3 left-3 z-50 -translate-y-24 rounded-md bg-accent px-4 py-2 font-semibold text-white focus:translate-y-0;
   }
+}
+
+/* Cartell de lliga amb la corona original i raigs d’impremta. */
+.league-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1rem;
+  color: #fff6db;
+  background: repeating-conic-gradient(from 6deg at 79% 50%, #be281c 0 11deg, #a51617 11deg 22deg);
+  box-shadow: inset 0 0 0 1px #831c13;
+}
+.league-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #760e12 0%, #870e12e0 40%, transparent 85%);
+  z-index: -1;
+}
+.league-banner::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 0;
+  width: 43%;
+  height: 100%;
+  background: url('./assets/sky-crown.webp') 98% center / 193% auto no-repeat;
+  filter: sepia(.73) saturate(1.65) contrast(1.15);
+  mask-image: radial-gradient(ellipse closest-side, #000 55%, transparent 100%);
+}
+.league-banner > div { padding: clamp(1.25rem, 3vw, 2.7rem); }
+.league-banner h1 { font-family: Impact, 'Arial Narrow', sans-serif; font-weight: 500; letter-spacing: .01em; }
+.league-banner p:first-child { font-size: .73rem; }
+.brand-icon { position: relative; }
+.brand-icon::after {
+  content: "★";
+  position: absolute;
+  top: -8px;
+  right: -5px;
+  color: #b51c16;
+  font-size: 19px;
+  text-shadow: 0 0 2px #fff3cc;
+}
+@media (max-width: 760px) {
+  .league-banner::after { width: 44%; top: auto; height: 42%; bottom: 0; }
+  .league-banner > div { background: linear-gradient(#800d11ab,transparent); }
+  .league-banner a { max-width: 60%; }
+}
+@media (min-width: 761px) {
+  .league-banner > div { max-width: 68%; }
+}
+@media (min-width: 1024px) {
+  aside:has(.nav-desktop) { overflow-y: auto; }
+}
+.login-poster {
+  color: #fff3d4;
+  background: linear-gradient(100deg,#830e12 10%,#941416bb 60%,transparent),
+    repeating-conic-gradient(from 6deg at 91% 100%,#cd3021 0 11deg,#a51617 11deg 22deg);
 }

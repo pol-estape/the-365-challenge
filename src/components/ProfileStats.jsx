@@ -32,7 +32,7 @@ function Trend({ history, field, title }) {
   )
 }
 
-export default function ProfileStats({ stats }) {
+export default function ProfileStats({ stats, league }) {
   const { history } = stats
   const [recent, setRecent] = useState(false)
   const series = recent ? history.slice(-7) : history
@@ -40,7 +40,7 @@ export default function ProfileStats({ stats }) {
     ['Corones guanyades', stats.gained], ['Corones perdudes', stats.dropped],
     ['Dies de regnat acumulats', stats.reign_days], ['Regnat més llarg (dies)', stats.longest_reign],
     ['Intents registrats', stats.registered], ['Intents validats', stats.validated],
-    ['Duels guanyats', stats.won], ['Duels perduts', stats.lost], ['Empats', stats.draws],
+    ['Duels guanyats', stats.won], ['Duels perduts', stats.lost], ...(!league ? [['Empats', stats.draws]] : []),
     ['Victòries en duel', stats.rate == null ? '—' : stats.rate + ' %'],
   ]
   return (
@@ -51,7 +51,7 @@ export default function ProfileStats({ stats }) {
           <dt className="text-muted">{label}</dt><dd className="text-xl font-bold tabular-nums">{value}</dd>
         </div>)}
       </dl>
-      <p className="text-xs text-muted">Se sumen els dies de cada corona. Els duels compten per als dos rivals i els empats entren al percentatge de victòries.</p>
+      <p className="text-xs text-muted">Se sumen els dies de cada corona. Els duels compten per als dos rivals{!league && ' i els empats entren al percentatge de victòries'}.</p>
       <h3 className="border-t border-line pt-4 text-lg font-bold">Evolució de la temporada</h3>
       {history.length < 2 ? <p className="text-muted">Encara no hi ha prou dies amb dades per mostrar l’evolució.</p> : <>
         {history.length > 7 && <label className="flex items-center gap-2 font-semibold">

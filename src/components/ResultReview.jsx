@@ -9,7 +9,7 @@ const states = { pending: 'Pendent de validació', approved: 'Validat', rejected
 const tones = { pending: '', approved: 'tone-green', rejected: 'tone-red', disputed: 'tone-violet' }
 const dateTime = (date) => new Date(date).toLocaleString('ca', { timeZone: 'Europe/Madrid' })
 
-function Proof({ proof }) {
+export function Proof({ proof }) {
   const [src, setSrc] = useState('')
   const [error, setError] = useState('')
   const video = proof.mime?.startsWith('video/')

@@ -1,9 +1,9 @@
 -- Dades de demostració de src/data/competition.js. No es creen comptes d’Auth.
 begin;
 
-insert into public.seasons (year, starts_on, ends_on, crown_points, conquest_points)
+insert into public.seasons (year, starts_on, ends_on, crown_points, conquest_points, medal_league)
 values
-  (2026, '2026-01-01', '2026-12-31', 50, 100)
+  (2026, '2026-01-01', '2026-12-31', 50, 100, false)
 on conflict (year) do nothing;
 
 insert into public.participants (id, name, username, initials, color, bio)
@@ -174,5 +174,11 @@ values
   (2026, 'c11', 'gon', 'approved', '2026-12-18 13:00:00+00'),
   (2026, 'c12', 'paulito', 'approved', '2026-12-19 13:00:00+00')
 on conflict (season_year, attempt_id) do nothing;
+
+insert into public.seasons(year,starts_on,ends_on,crown_points,conquest_points)
+values(2027,'2027-01-01','2027-12-31',0,0) on conflict do nothing;
+insert into public.season_participants(season_year,participant_id,role)
+select 2027,participant_id,role from public.season_participants where season_year=2026
+on conflict do nothing;
 
 commit;

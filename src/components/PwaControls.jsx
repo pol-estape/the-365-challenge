@@ -19,7 +19,7 @@ export function UpdateBanner() {
     <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-ink">
       <p className="flex items-center gap-2 font-semibold">
         <RefreshCw size={17} aria-hidden="true" className="shrink-0 text-accent" />
-        Hi ha una nova versió disponible de The 365 Challenge.
+        Hi ha una nova versió disponible de Communist Medal League.
       </p>
       <div className="flex items-center gap-3">
         <button type="button" className="primary-button min-h-9 px-3.5 py-1.5 text-xs" onClick={applyUpdate}>
@@ -101,7 +101,7 @@ export function InstallPrompt({ compact = false }) {
       <div className="min-w-0 flex-1 space-y-1">
         <p className="flex items-center gap-2 font-bold">
           <Download size={16} aria-hidden="true" className="shrink-0 text-accent" />
-          Instal·la The 365 Challenge
+          Instal·la Communist Medal League
         </p>
         {canPrompt ? (
           <p className="text-xs text-muted">Afegeix l’aplicació a la pantalla d’inici per obrir-la a pantalla completa.</p>

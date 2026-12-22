@@ -38,7 +38,7 @@ function ConquestMap({ players }) {
               const active = player === p && owner === o
               return <td key={o.id}>
                 <button type="button" aria-pressed={active} aria-label={`${p.name} contra ${o.name}, ${n} conquestes`}
-                  className={`h-11 w-full rounded-lg font-bold ${active ? 'bg-accent text-white' : ['bg-field text-muted', 'bg-blue-100 text-accent', 'bg-blue-200 text-ink', 'bg-honey text-amber-950'][Math.min(n, 3)]}`}
+                  className={`h-11 w-full rounded-lg font-bold ${active ? 'bg-accent text-white' : ['bg-field text-muted', 'bg-red-100 text-accent', 'bg-red-200 text-ink', 'bg-honey text-amber-950'][Math.min(n, 3)]}`}
                   onClick={() => setCell({ player: p.id, owner: o.id })}>{n}</button>
               </td>
             })}

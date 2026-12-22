@@ -14,7 +14,7 @@ const catalog = [
   ['Perseverant', Award, () => 'Després de cinc intents validats sense èxit, conquereix el mateix repte.'],
 ]
 
-export default function TrophyRoom({ medals, own }) {
+export default function TrophyRoom({ medals, own, league }) {
   const count = Object.values(medals).filter((m) => m.earned_at).length
   return (
     <section id="trofeus" className="my-7 scroll-mt-4">
@@ -22,17 +22,17 @@ export default function TrophyRoom({ medals, own }) {
         <Medal className="text-gold" aria-hidden="true" /> Sala de trofeus
         <span className="category-tag">{count} / {catalog.length}</span>
       </h2>
-      <p className="mt-2 mb-4 text-sm text-muted">El millor progrés de l’edició. Les medalles no donen punts.</p>
+      <p className="mt-2 mb-4 text-sm text-muted">El millor progrés de l’edició. Els trofeus no donen punts.</p>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {catalog.map(([name, Icon, description]) => {
-          const { earned_at: date, progress, goal } = medals[name]
+        {catalog.map(([name, Icon, description],index) => {
+          const { earned_at: date, progress, goal } = medals[name] ?? { progress: 0, goal: [1,5,90,3,5,1,3,100,10,10,1][index] }
           const days = name === 'Fortalesa' || name === 'Llarga vida al rei'
           return (
             <li className={`panel flex gap-3 p-4 ${date ? 'border-amber-300 bg-amber-50/60' : ''}`} key={name}>
               <span className={date ? 'icon-tile size-11 medal-earned' : 'icon-tile tone-blue size-11'}><Icon aria-hidden="true" size={22} /></span>
               <div className="flex min-w-0 flex-1 flex-col">
                 <h3 className="font-bold">{name}</h3>
-                <p className="mt-1 mb-3 flex-1 text-sm text-muted">{description(goal || undefined, own)}</p>
+                <p className="mt-1 mb-3 flex-1 text-sm text-muted">{league && name === 'Multidisciplinari' ? 'Guanya un bronze, una plata i un or.' : description(goal || undefined, own)}</p>
                 {date ? <p className="text-xs font-bold text-gold">Aconseguida · <time dateTime={date}>{new Date(date).toLocaleDateString('ca', { timeZone: 'Europe/Madrid' })}</time></p> :
                   <div className="text-xs font-semibold text-muted">
                     {goal && (own || name !== 'Fortalesa') ? <>

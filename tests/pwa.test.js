@@ -220,7 +220,7 @@ test('Manifest PWA i vercel.json són vàlids i complets', () => {
   const manifest = JSON.parse(readFileSync(join(root, 'public/manifest.webmanifest'), 'utf8'))
   assert.equal(manifest.lang, 'ca')
   assert.equal(manifest.display, 'standalone')
-  assert.equal(manifest.name, 'The 365 Challenge')
+  assert.equal(manifest.name, 'Communist Medal League')
   assert.equal(manifest.start_url, '/')
   assert.ok(manifest.theme_color)
   assert.ok(manifest.background_color)

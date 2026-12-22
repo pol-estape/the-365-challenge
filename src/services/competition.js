@@ -1,3 +1,4 @@
+import { leagueStats } from '../utils/league.js'
 import { rankParticipants } from '../utils/competition.js'
 import { getSupabase } from './supabase.js'
 
@@ -88,7 +89,15 @@ const queries = {
   bests: (year, signal) => read(forSeason('personal_bests', year).order('challenge_id').order('place').order('participant_id'), signal),
 }
 
-export async function loadArchive(year, signal) {
+export async function loadArchive(year, signal, medalLeague = false) {
+  if (medalLeague) {
+    const [members, { data }] = await Promise.all([
+      listParticipants(year, signal),
+      getSupabase().rpc('league_state', { y: year }).abortSignal(signal).throwOnError(),
+    ])
+    const stats = leagueStats(data, members.map(m => m.participant), { year, closed: true })
+    return { ...stats, challenges: data.medals, events: stats.activity, league: data }
+  }
   const [members, scores, challenges, events, insights] = await Promise.all(
     ['members', 'scores', 'challenges', 'events', 'insights'].map((key) => queries[key](year, signal)),
   )
@@ -119,6 +128,26 @@ export async function loadCompetition(selectedYear, signal, previous, force = fa
     previous.competition.role !== edition.role || previous.competition.me.id !== edition.participant_id ||
     previous.competition.season.today !== edition.today
   if (!full && !changed.length && JSON.stringify(seasons) === JSON.stringify(previous.competition.seasons)) return previous
+  if (edition.medal_league) {
+    const [members, { data }, notifications] = await Promise.all([
+      listParticipants(year, signal),
+      getSupabase().rpc('league_state', { y: year }).abortSignal(signal).throwOnError(),
+      queries.notifications(year, signal),
+    ])
+    const participants = members.map(({ participant }) => participant)
+    const participantById = indexById(participants)
+    if (!data || !participantById[edition.participant_id]) throw new Error('Edició no disponible.')
+    return { revisions, competition: {
+      league: data, seasons, participants, participantById, role: edition.role,
+      me: participantById[edition.participant_id], challengeById: indexById(data.medals),
+      notifications,
+      season: {
+        year, startsOn: edition.starts_on, endsOn: edition.ends_on, today: edition.today,
+        closed: edition.today > edition.ends_on,
+        active: edition.today >= edition.starts_on && edition.today <= edition.ends_on,
+      },
+    } }
+  }
   const keys = full ? Object.keys(source.queries) : new Set(changed.flatMap((key) => affected[key] ?? []))
   const rows = { ...previous?.rows }
   await Promise.all(Array.from(keys, async (key) => {
@@ -173,8 +202,8 @@ function buildCompetition(seasons, edition, rows) {
       crownPoints: edition.crown_points,
       conquestPoints: edition.conquest_points,
       today: edition.today,
-      closed: edition.today > edition.ends_on,
-      active: edition.today >= edition.starts_on && edition.today <= edition.ends_on,
+      closed: (edition.medal_league === false && year <= 2026) || edition.today > edition.ends_on,
+      active: (edition.medal_league !== false || year > 2026) && edition.today >= edition.starts_on && edition.today <= edition.ends_on,
     },
     me: participantById[edition.participant_id],
     role: edition.role,

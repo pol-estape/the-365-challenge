@@ -96,7 +96,7 @@ export default function LoginPage({ mode = 'login' }) {
   const online = useOnlineStatus()
   const { state } = useLocation()
   useEffect(() => {
-    document.title = headings[mode] + ' · The 365 Challenge'
+    document.title = headings[mode] + ' · Communist Medal League'
   }, [mode])
 
   if (recovery && mode !== 'reset') return <Navigate to="/nova-contrasenya" replace />
@@ -112,10 +112,10 @@ export default function LoginPage({ mode = 'login' }) {
         <InstallPrompt />
         {!online && <OfflineNotice message="Estàs sense connexió. Cal connexió a internet per iniciar la sessió o recuperar la contrasenya." />}
         <section className="panel w-full overflow-hidden">
-          <header className="page-heading border-b border-line p-6 sm:p-8">
+          <header className="login-poster border-b border-line p-6 sm:p-8">
             <div className="flex items-center gap-3 font-extrabold">
               <span className="brand-icon grid size-10 place-items-center rounded-xl"><Crown size={23} aria-hidden="true" /></span>
-              <span>The <span className="text-gold">365</span> Challenge</span>
+              <span>Communist <span className="text-amber-200">Medal</span> League</span>
             </div>
             <h1 className="mt-6 text-3xl font-extrabold tracking-tight">{headings[mode]}</h1>
           </header>

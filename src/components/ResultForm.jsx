@@ -9,7 +9,7 @@ function localDay(value) {
 }
 
 export default function ResultForm({ challenge, duel }) {
-  const { participants, me, season, participantById } = useCompetition()
+  const { participants, me, season, participantById, league } = useCompetition()
   const [links, setLinks] = useState([''])
   const [files, setFiles] = useState([])
   const [progress, setProgress] = useState(0)
@@ -25,7 +25,11 @@ export default function ResultForm({ challenge, duel }) {
     controller.current = new AbortController()
     requestId.current ??= crypto.randomUUID()
     setProgress(0)
-    await saveResult({
+    await saveResult(league ? {
+      y: season.year, game: duel.id, request_id: requestId.current,
+      victor: form.get('outcome') === 'challenger' ? duel.challenger_id : duel.defender_id,
+      witnesses, links: urls, comments: form.get('comments'),
+    } : {
       y: season.year, challenge: challenge.id, request_id: requestId.current,
       happened: new Date(form.get('happened')).toISOString(),
       mark: form.get('mark'), comments: form.get('comments'), duel: duel?.id ?? null,
@@ -49,14 +53,14 @@ export default function ResultForm({ challenge, duel }) {
         <option value="" disabled>Tria el resultat</option>
         <option value="challenger">Guanya {participantById[duel.challenger_id].name}</option>
         <option value="defender">Guanya {participantById[duel.defender_id].name}</option>
-        <option value="draw">Empat</option>
+        {!league && <option value="draw">Empat</option>}
       </select></label> :
         <label>Resultat ({challenge.unit === 'time' ? 'segons' : challenge.unit})
           <input required type="number" step="any" min="0" name="mark" />
         </label>}
-      <label>Data i hora local de la prova
+      {!league && <label>Data i hora local de la prova
         <input required type="datetime-local" step="any" name="happened" defaultValue={localDay(Date.now())} />
-      </label>
+      </label>}
       <label>Comentaris<textarea name="comments" rows={2} /></label>
       <fieldset>
         <legend>Qui ho ha presenciat?</legend>

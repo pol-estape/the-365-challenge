@@ -14,7 +14,7 @@ function description(event) {
 }
 
 export default function ActivityList({ events, emptyMessage = 'Encara no hi ha activitat.' }) {
-  const { participantById, challengeById } = useCompetition()
+  const { participantById, challengeById, league } = useCompetition()
   if (!events.length) return <p className="px-5 py-6 text-sm text-muted">{emptyMessage}</p>
 
   return (
@@ -41,7 +41,7 @@ export default function ActivityList({ events, emptyMessage = 'Encara no hi ha a
                   ? `Duel contra ${participantById[event.rival_id].name}`
                   : formatRecord(event.record, challenge.unit)}</span>
                 {event.crown_changed && !event.duel_result && ' · Nou rècord'}
-                {event.isConquest && <strong className="ml-2 text-gold">Conquesta +5</strong>}
+                {event.isConquest && <strong className="ml-2 text-gold">{league ? 'Medalla +' + challenge.value : 'Conquesta +5'}</strong>}
                 {event.crown_changed && <> · Abans, {participantById[event.previousChampionId].name}</>}
               </p>
             </div>

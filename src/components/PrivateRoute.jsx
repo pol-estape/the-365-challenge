@@ -86,7 +86,7 @@ function Competition({ user }) {
   return (
     <main className="mx-auto max-w-lg px-4 py-12">
       <section className="panel grid gap-4 p-6">
-        <h1 className="text-xl font-bold">The 365 Challenge</h1>
+        <h1 className="text-xl font-bold">Communist Medal League</h1>
         {result.status === 'loading' ? <p role="status">Carregant la competició…</p> : (
           <>
             {result.status === 'error'
