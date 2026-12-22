@@ -69,19 +69,19 @@ export default function HomePage() {
   const days = daysLeft(season)
   return (
     <>
-      <section className="hero relative overflow-hidden rounded-2xl border" aria-labelledby="hero-title">
-        <div className="relative z-10 px-5 pt-7 sm:w-1/2 sm:py-9 sm:pr-0 sm:pl-8 xl:pl-10">
-          <p className="mb-3 inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.19em] text-accent uppercase sm:text-xs">
+      <section className="league-banner" aria-labelledby="hero-title">
+        <div className="text-left">
+          <p className="mb-3 inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.19em] text-amber-200 uppercase sm:text-xs">
             <Swords size={16} aria-hidden="true" />
             {season.closed ? 'Edició finalitzada' : days === 1 ? 'Últim dia' : `Queden ${days} dies`}
           </p>
-          <h1 id="hero-title" className="font-display leading-[1.02] font-extrabold tracking-[-0.055em]">
-            Conquereix<br /> <span className="text-accent">la corona.</span>
+          <h1 id="hero-title" className="text-4xl leading-none uppercase sm:text-6xl">
+            Conquereix<br /> <span className="text-amber-200">la corona.</span>
           </h1>
-          <p className="mx-auto mt-4 max-w-[23rem] text-sm leading-relaxed text-balance text-hero-copy sm:mx-0 sm:text-[15px]">
+          <p className="mt-4 max-w-[23rem] text-sm leading-relaxed text-balance sm:text-[15px]">
             Tres reptes per participant i 365 dies per superar els rècords dels teus amics.
           </p>
-          <Link to="/reptes" className="primary-button mt-5">Explora els reptes <ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link to="/reptes" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-honey px-4 py-2 font-bold text-amber-950">Explora els reptes <ArrowRight size={17} aria-hidden="true" /></Link>
         </div>
       </section>
 

@@ -114,8 +114,8 @@ export default function LoginPage({ mode = 'login' }) {
         <section className="panel w-full overflow-hidden">
           <header className="login-poster border-b border-line p-6 sm:p-8">
             <div className="flex items-center gap-3 font-extrabold">
-              <span className="brand-icon grid size-10 place-items-center rounded-xl"><Crown size={23} aria-hidden="true" /></span>
-              <span>Communist <span className="text-amber-200">Medal</span> League</span>
+              <span className="brand-icon grid size-10 shrink-0 place-items-center rounded-xl"><Crown size={23} aria-hidden="true" /></span>
+              <span className="text-balance">Communist <span className="text-amber-200">Medal</span> League</span>
             </div>
             <h1 className="mt-6 text-3xl font-extrabold tracking-tight">{headings[mode]}</h1>
           </header>

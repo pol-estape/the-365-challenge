@@ -21,7 +21,6 @@
   --color-accent: #ae201b;
   --color-gold: #925700;
   --color-honey: #ffbf35;
-  --color-hero-copy: #334e71;
 }
 
 @layer base {
@@ -100,7 +99,16 @@
   }
 
   .nav-desktop.active {
-    @apply bg-red-50 text-accent;
+    @apply bg-accent text-white;
+  }
+
+  .nav-desktop.active::after {
+    content: "";
+    margin-left: auto;
+    width: .9rem;
+    height: .9rem;
+    background: #ffda77;
+    clip-path: polygon(50% 0, 62% 36%, 100% 36%, 70% 59%, 81% 96%, 50% 74%, 19% 96%, 30% 59%, 0 36%, 38% 36%);
   }
 
   .nav-mobile {
@@ -167,55 +175,33 @@
   .rank-2 { @apply bg-slate-200 text-slate-700; }
   .rank-3 { @apply bg-orange-100 text-orange-900; }
 
-  .hero {
-    container-type: inline-size;
-    border-color: #c8dff8;
-    background: linear-gradient(#f1f8ff, #d6ebff 65%);
-    text-align: center;
-  }
-
-  .hero::after {
+  /* Banderí de la lliga. El text flueix al voltant de la punta en pantalles petites. */
+  .page-heading::before,
+  .login-poster::before,
+  .league-banner > div::before {
     content: "";
-    display: block;
-    aspect-ratio: 1.4;
-    background: url("./assets/sky-crown.webp") 98.5% bottom / 190% auto no-repeat;
-    mask-image: linear-gradient(transparent, black 8%);
+    float: right;
+    width: clamp(2.85rem, 8vw, 4.65rem);
+    aspect-ratio: 100 / 122;
+    margin: -1rem 0 .25rem .75rem;
+    background: url('./assets/league-pennant.svg') center top / contain no-repeat;
+    filter: drop-shadow(0 3px 2px #4f110d33);
     pointer-events: none;
   }
 
-  .hero h1 {
-    font-size: clamp(2.25rem, 11cqw, 3rem);
+  .page-heading:has(.icon-tile.size-11)::before {
+    margin-top: -1.25rem;
+  }
+
+  .login-poster::before {
+    width: clamp(2.75rem, 14vw, 4.25rem);
+    margin-top: -1.5rem;
   }
 
   @media (min-width: 40rem) {
-    .hero {
-      text-align: left;
-      background: linear-gradient(110deg, #f1f8ff, #daedff 45%, #a9d4ff);
-    }
-
-    .hero::after {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      width: min(100%, 66rem);
-      aspect-ratio: 2.5;
-      background-position: center;
-      background-size: cover;
-      mask-image: linear-gradient(to right, transparent, black 53%),
-        linear-gradient(transparent, black 12%);
-      mask-composite: intersect;
-    }
-
-    .hero h1 {
-      font-size: clamp(2.5rem, 7cqw, 4rem);
-    }
-
-    @container (width >= 54rem) {
-      .hero::after {
-        bottom: 50%;
-        transform: translateY(50%);
-      }
-    }
+    .page-heading::before { margin-top: -1.25rem; }
+    .page-heading:has(.icon-tile.size-11)::before,
+    .login-poster::before { margin-top: -2rem; }
   }
 
   .page-heading {
@@ -276,8 +262,20 @@
   mask-image: radial-gradient(ellipse closest-side, #000 55%, transparent 100%);
 }
 .league-banner > div { padding: clamp(1.25rem, 3vw, 2.7rem); }
+.league-banner > div::before {
+  float: none;
+  position: absolute;
+  top: 0;
+  right: 3%;
+  width: clamp(2.6rem, 6vw, 4.25rem);
+  margin: 0;
+}
 .league-banner h1 { font-family: Impact, 'Arial Narrow', sans-serif; font-weight: 500; letter-spacing: .01em; }
 .league-banner p:first-child { font-size: .73rem; }
+@media (max-width: 360px) {
+  .league-banner p:first-child { font-size: .64rem; letter-spacing: .06em; }
+  .league-banner h1 { font-size: 1.65rem; }
+}
 .brand-icon { position: relative; }
 .brand-icon::after {
   content: "★";
@@ -289,12 +287,14 @@
   text-shadow: 0 0 2px #fff3cc;
 }
 @media (max-width: 760px) {
+  .league-banner p:first-child { padding-right: 3rem; }
   .league-banner::after { width: 44%; top: auto; height: 42%; bottom: 0; }
   .league-banner > div { background: linear-gradient(#800d11ab,transparent); }
   .league-banner a { max-width: 60%; }
 }
 @media (min-width: 761px) {
   .league-banner > div { max-width: 68%; }
+  .league-banner > div::before { width: 6.5%; right: 2%; }
 }
 @media (min-width: 1024px) {
   aside:has(.nav-desktop) { overflow-y: auto; }
