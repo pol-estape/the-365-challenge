@@ -1,5 +1,5 @@
 import { leagueStats } from '../src/utils/league.js'
-import { comparePlayers, conquestMap } from '../src/utils/statistics.js'
+import { comparePlayers, conquestMap, duelVictoryMap } from '../src/utils/statistics.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement as h } from 'react'
@@ -45,8 +45,20 @@ test('La lliga separa les propostes, els reptes de medalla i els de corona', asy
     )
   }
   assert.match(page('/'), /Classificació/)
-  assert.match(page('/reptes'), /Proposa una activitat/)
-  assert.match(page('/reglament'), /FIRST/)
+  const board = page('/reptes')
+  assert.match(board, /Proposa una activitat/)
+  assert.match(board, /Per participant/)
+  assert.match(board, /Per medalla/)
+  assert.deepEqual(
+    [...board.matchAll(/<article aria-label="([^"]+)"/g)].map((m) => m[1]),
+    participants.flatMap((p) => ['Bronze', 'Plata', 'Or'].map((tier) => p.name + ' · ' + tier)),
+  )
+  const rules = page('/reglament')
+  assert.match(rules, /FIRST/)
+  assert.match(rules, /KING/)
+  assert.match(rules, /48 hores d’immunitat en aquella activitat/)
+  assert.match(rules, /sense tenir la medalla/)
+  assert.doesNotMatch(rules, /punts provisionals/)
   assert.match(page('/participants'), /Corones/)
   assert.match(page('/duels'), /No hi ha duels/)
   assert.match(page('/historial'), /Encara no hi ha resultats/)
@@ -61,6 +73,22 @@ test('La lliga separa les propostes, els reptes de medalla i els de corona', asy
   assert.match(page('/reptes'), /Desafia Mar per la corona/)
   value.me = participants[2]
   assert.doesNotMatch(page('/reptes'), /Desafia/)
+
+  const legacy = {
+    ...value,
+    league: undefined,
+    season: { year: 2026, startsOn: '2026-01-01', endsOn: '2026-12-31' },
+  }
+  const { default: ChallengesPage } = await vite.ssrLoadModule('/src/pages/ChallengesPage.jsx')
+  const { default: RulesPage } = await vite.ssrLoadModule('/src/pages/RulesPage.jsx')
+  const archived = renderToStaticMarkup(
+    h(MemoryRouter, null, h(CompetitionContext.Provider, { value: legacy }, h(ChallengesPage), h(RulesPage))),
+  )
+  assert.match(archived, /Reglament històric · 2026/)
+  assert.match(archived, /Punts i desempat/)
+  assert.match(archived, /Reptes del 2026/)
+  assert.equal(archived.match(/Per assignar/g).length, 9)
+  assert.doesNotMatch(archived, /Proposa una activitat|Desa i aprova/)
 })
 
 test('Una medalla compta una vegada encara que la corona torni al líder', () => {
@@ -102,6 +130,16 @@ test('Una medalla compta una vegada encara que la corona torni al líder', () =>
   const stats = leagueStats(league, participants, { active: true, year: 2027 })
   assert.deepEqual(conquestMap(stats.activity)('b', 'a'), ['m'])
   assert.deepEqual(conquestMap(stats.activity)('a', 'b'), [])
+  assert.deepEqual(
+    duelVictoryMap(stats.activity)('a', 'b').map((e) => e.id),
+    [2],
+  )
+  assert.deepEqual(
+    duelVictoryMap(stats.activity)('b', 'a').map((e) => e.id),
+    [1],
+  )
+  assert.deepEqual(duelVictoryMap(stats.activity, 'crown')('b', 'a'), [])
+  assert.deepEqual(duelVictoryMap(stats.activity, 'medal')('a', 'b'), [])
   assert.equal(comparePlayers(stats.activity, 'a', 'b').left.games, 2)
   assert.equal(stats.insights[0].medals['La revenja'].earned_at, '2027-01-05T00:00:00.000Z')
   assert.equal(stats.insights[1].longest_reign, 3)

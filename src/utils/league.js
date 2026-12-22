@@ -1,4 +1,4 @@
-﻿// Les classificacions oficials provenen de PostgreSQL. Reproduïm els esdeveniments
+// Les classificacions oficials provenen de PostgreSQL. Reproduïm els esdeveniments
 // validats per calcular els gràfics, les ratxes i els períodes de regnat.
 const day = 86400000
 const madrid = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' })
@@ -24,6 +24,7 @@ export function leagueStats(league, participants, season) {
       challenge_id: g.medal,
       owner_id: byId[g.medal].leader,
       rival_id: g.winner === g.defender ? g.challenger : g.defender,
+      duelKind: g.crown ? 'crown' : 'medal',
       duel_result: g.winner === g.defender ? 'defender' : 'challenger',
       previousChampionId: g.defender,
       crown_changed: g.transferred,

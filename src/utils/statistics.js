@@ -26,6 +26,23 @@ export function personalStats({ results, activity, bests, insights, history }, i
   }
 }
 
+// El rival real pot ser diferent del líder. Una defensa també és una victòria.
+// Conservem cada duel, encara que es repeteixin l’activitat i els contrincants.
+export function duelVictoryMap(events, kind = 'all') {
+  const wins = new Map()
+  for (const event of events) {
+    const { participantId: winner, rival_id: opponent, duel_result: result } = event
+    if (!winner || !opponent || winner === opponent || !['challenger', 'defender'].includes(result)) continue
+    if (kind !== 'all' && event.duelKind !== kind) continue
+    if (!wins.has(winner)) wins.set(winner, new Map())
+    const row = wins.get(winner)
+    if (!row.has(opponent)) row.set(opponent, [])
+    row.get(opponent).push(event)
+  }
+  return (winner, opponent) => wins.get(winner)?.get(opponent) ?? []
+}
+
+// Les medalles, a diferència de les victòries, són úniques per activitat.
 export function conquestMap(events) {
   const map = new Map()
   for (const e of events) {

@@ -11,7 +11,7 @@ import { useOnlineStatus } from '../hooks/usePwa.js'
 const LeaguePage = lazy(() => import('../pages/LeaguePage.jsx'))
 const leagueNavigation = [
   { to: '/', label: 'Tauler', icon: LayoutDashboard },
-  { to: '/reptes', label: 'Medalles', icon: Trophy },
+  { to: '/reptes', label: 'Reptes', icon: Trophy },
   { to: '/duels', label: 'Duels', icon: Swords },
   { to: '/validacions', label: 'Validacions', icon: ShieldCheck },
   { to: '/rivalitats', label: 'Rivalitats', icon: UsersRound },
@@ -27,7 +27,7 @@ const navigation = [
   { to: '/reptes', label: 'Reptes', icon: Swords },
   { to: '/validacions', label: 'Validacions', icon: ShieldCheck },
   { to: '/participants', label: 'Participants', icon: Users },
-  { to: '/rivalitats', label: 'Rivalitats', icon: UsersRound, desktop: true },
+  { to: '/rivalitats', label: 'Rivalitats', icon: UsersRound },
   { to: '/historial', label: 'Historial', icon: History },
   { to: '/palmares', label: 'Palmarès', icon: Trophy, desktop: true },
   { to: '/reglament', label: 'Reglament', icon: BookOpen },

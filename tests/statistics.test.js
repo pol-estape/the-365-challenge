@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { comparePlayers, conquestMap, daysLeft, personalStats } from '../src/utils/statistics.js'
+import { comparePlayers, conquestMap, duelVictoryMap, daysLeft, personalStats } from '../src/utils/statistics.js'
 
 const activity = [
   { participantId: 'b', rival_id: 'a', duel_result: 'draw' },
@@ -48,4 +48,26 @@ test('El compte enrere inclou el darrer dia de Madrid i admet anys de traspàs',
   assert.equal(daysLeft({ today: '2024-02-28', endsOn }), 3)
   assert.equal(daysLeft({ today: endsOn, endsOn }), 1)
   assert.equal(daysLeft({ today: '2024-03-02', endsOn }), 0)
+})
+
+test('El mapa compta les defenses, les repeticions i les corones contra el rival real', () => {
+  const match = {
+    challengeId: 'escacs', owner_id: 'a', participantId: 'c', rival_id: 'b',
+    duelKind: 'crown', duel_result: 'challenger', crown_changed: true,
+  }
+  const events = [
+    { ...match, id: 1 },
+    { ...match, id: 2, duel_result: 'defender', crown_changed: false },
+    { ...match, id: 3, duel_result: 'draw' },
+    { ...match, id: 4, participantId: 'a', duelKind: 'medal', duel_result: 'defender', crown_changed: false },
+    { ...match, id: 5, participantId: 'b', rival_id: 'a', duelKind: 'medal', isConquest: true },
+    { id: 6, participantId: 'c', owner_id: 'b', isConquest: true },
+  ]
+  const all = duelVictoryMap(events)
+  assert.deepEqual(all('c', 'b').map(e => e.id), [1, 2])
+  assert.deepEqual(all('c', 'a'), [])
+  assert.deepEqual(all('a', 'b').map(e => e.id), [4])
+  assert.deepEqual(all('b', 'a').map(e => e.id), [5])
+  assert.equal(duelVictoryMap(events, 'medal')('c', 'b').length, 0)
+  assert.equal(duelVictoryMap(events, 'crown')('c', 'b').length, 2)
 })

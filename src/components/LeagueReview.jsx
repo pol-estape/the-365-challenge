@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { tierLabels } from '../data/medals.js'
 import { Link, useSearchParams } from 'react-router'
 import { ShieldCheck } from 'lucide-react'
 import { useCompetition } from '../hooks/useCompetition.js'
@@ -81,7 +82,8 @@ export default function LeagueReview({ admin = false }) {
           return (
             <article className="game-panel content-start" key={report.id}>
               <Link className="text-link" to={'/reptes/' + g.medal}>
-                {challengeById[g.medal].title}
+                {challengeById[g.medal].title} · {tierLabels[challengeById[g.medal].value]} ·{' '}
+                {g.crown ? 'Corona' : 'Medalla'}
               </Link>
               <h2>
                 {participantById[g.challenger].name} contra {participantById[g.defender].name}
