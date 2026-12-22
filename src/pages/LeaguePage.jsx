@@ -12,6 +12,8 @@ import { useState, useEffect, useMemo } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { Medal, Swords, History } from 'lucide-react'
 import GameForm from '../components/GameForm.jsx'
+import HistoryFilters, { ParticipantFilter } from '../components/HistoryFilters.jsx'
+import { matchesHistoryFilters } from '../utils/history.js'
 import PageHeading from '../components/PageHeading.jsx'
 import { ParticipantLink } from '../components/Avatar.jsx'
 import { useCompetition } from '../hooks/useCompetition.js'
@@ -92,14 +94,17 @@ function Matches({ history }) {
     return () => clearInterval(timer)
   }, [])
   const name = (id) => participantById[id].name
-  const [player, setPlayer] = useState('')
-  const [type, setType] = useState('')
-  const games = league.matches.filter(
-    (g) =>
-      (history ? !openMatch(g) : openMatch(g)) &&
-      (!player || [g.challenger, g.defender].includes(player)) &&
-      (!type || (type === 'medal' ? !g.crown : g[type])),
-  )
+  const [filters, setFilters] = useState({})
+  const games = league.matches.filter((game) => {
+    if (history === openMatch(game)) return false
+    return matchesHistoryFilters(filters, {
+      player: game.challenger,
+      rival: game.defender,
+      medal: game.earned,
+      crown: game.transferred,
+      date: game.finished ?? game.scheduled,
+    })
+  })
   const immunity = new Map()
   for (const g of league.matches) {
     if (g.defender === me.id && g.report && g.review?.decision !== 'rejected' && !immunity.has(g.medal)) {
@@ -119,36 +124,19 @@ function Matches({ history }) {
             : 'Pacteu dia, hora i lloc. El líder registra el guanyador en acabar el duel.'
         }
       />
-      <div className="game-form mb-4 sm:grid-cols-2">
-        <label>
-          Participant
-          <select value={player} onChange={(e) => setPlayer(e.target.value)}>
-            <option value="">Tots els participants</option>
-            {Object.values(participantById).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {history ? (
-          <label>
-            Activitat
-            <select value={type} onChange={(e) => setType(e.target.value)}>
-              <option value="">Tota l’activitat</option>
-              <option value="medal">Duels de medalla</option>
-              <option value="crown">Duels de corona</option>
-              <option value="earned">Medalles guanyades</option>
-              <option value="transferred">Canvis de corona</option>
-              <option value="winner">Duels completats</option>
-            </select>
-          </label>
-        ) : (
+      {history ? (
+        <HistoryFilters filters={filters} onChange={setFilters} count={games.length} />
+      ) : (
+        <div className="game-form mb-4 sm:grid-cols-2">
+          <ParticipantFilter
+            value={filters.participant ?? ''}
+            onChange={(participant) => setFilters({ participant })}
+          />
           <Link className="text-link" to="/validacions">
             Validacions pendents →
           </Link>
-        )}
-      </div>
+        </div>
+      )}
       {!history &&
         Array.from(immunity, ([id, end]) => (
           <p key={id} className="game-panel mb-4">
@@ -157,7 +145,13 @@ function Matches({ history }) {
         ))}
       <div className="grid gap-4 md:grid-cols-2">
         {!games.length && (
-          <p className="game-panel">{history ? 'Encara no hi ha resultats.' : 'No hi ha duels pendents.'}</p>
+          <p className="game-panel">
+            {history && (filters.type || filters.month || filters.participant)
+              ? 'Cap activitat coincideix amb els filtres.'
+              : history
+                ? 'Encara no hi ha resultats.'
+                : 'No hi ha duels pendents.'}
+          </p>
         )}
         {games.map((g) => {
           const m = challengeById[g.medal]
