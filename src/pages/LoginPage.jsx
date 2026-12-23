@@ -28,7 +28,7 @@ function errorMessage(error, mode) {
 }
 
 function AuthForm({ mode, online }) {
-  const { signIn, requestReset, changePassword } = useAuth()
+  const { user, signIn, requestReset, changePassword } = useAuth()
   const navigate = useNavigate()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -69,7 +69,9 @@ function AuthForm({ mode, online }) {
     <form className="grid gap-5" onSubmit={submit}>
       {mode !== 'reset' && (
         <label className="text-sm font-semibold">Correu electrònic
-          <input type="email" name="email" autoComplete="email" required className="field mt-2 block w-full px-3 py-2.5 text-base font-normal" />
+          <input type="email" name="email" autoComplete="email" required
+            defaultValue={mode === 'request' ? user?.email : undefined}
+            className="field mt-2 block w-full px-3 py-2.5 text-base font-normal" />
         </label>
       )}
       {mode !== 'request' && (
@@ -100,7 +102,7 @@ export default function LoginPage({ mode = 'login' }) {
   }, [mode])
 
   if (recovery && mode !== 'reset') return <Navigate to="/nova-contrasenya" replace />
-  if (user && !recovery && mode !== 'reset') {
+  if (user && mode === 'login') {
     const from = state?.from
     return <Navigate to={typeof from === 'string' && /^\/(?![\/\\])/.test(from) ? from : '/'} replace />
   }
@@ -130,11 +132,15 @@ export default function LoginPage({ mode = 'login' }) {
                 demana a l’organització que vinculi el teu correu al teu perfil.
               </p>
             )}
-            {user ? <SignOutButton /> : mode === 'request' ? (
-              <Link to="/login" className="text-link"><ArrowLeft size={16} aria-hidden="true" /> Torna a l’inici de sessió</Link>
-            ) : (
+            {mode === 'request' ? (
+              <Link to={user ? '/' : '/login'} className="text-link">
+                <ArrowLeft size={16} aria-hidden="true" />
+                {user ? 'Torna al tauler' : 'Torna a l’inici de sessió'}
+              </Link>
+            ) : !recovery && (
               <Link to="/recuperar" className="text-link">{mode === 'reset' ? 'Demana un altre enllaç' : 'Has oblidat la contrasenya?'}</Link>
             )}
+            {user && <SignOutButton />}
           </div>
         </section>
       </div>
