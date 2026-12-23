@@ -117,12 +117,19 @@ export default function LoginPage({ mode = 'login' }) {
               <span className="brand-icon grid size-10 shrink-0 place-items-center rounded-xl"><Crown size={23} aria-hidden="true" /></span>
               <span className="text-balance">Communist <span className="text-amber-200">Medal</span> League</span>
             </div>
-            <h1 className="mt-6 text-3xl font-extrabold tracking-tight">{headings[mode]}</h1>
+            <p className="mt-5 text-xs font-bold uppercase tracking-widest text-amber-200">Temporada 2027</p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{headings[mode]}</h1>
           </header>
           <div className="grid gap-5 p-6 sm:p-8">
             {mode === 'reset' && !recovery ? (
               <p role="alert">L’enllaç no és vàlid o ha caducat. Demana’n un altre i obre’l al mateix navegador.</p>
             ) : <AuthForm key={mode} mode={mode} online={online} />}
+            {mode === 'login' && (
+              <p className="text-sm leading-relaxed text-muted">
+                Entra amb el correu i la contrasenya habituals. Si és el primer cop que jugues,
+                demana a l’organització que vinculi el teu correu al teu perfil.
+              </p>
+            )}
             {user ? <SignOutButton /> : mode === 'request' ? (
               <Link to="/login" className="text-link"><ArrowLeft size={16} aria-hidden="true" /> Torna a l’inici de sessió</Link>
             ) : (

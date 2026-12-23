@@ -1,3 +1,4 @@
+import { loadCompetition, visibleSeasons } from '../src/services/competition.js'
 import { leagueStats } from '../src/utils/league.js'
 import { comparePlayers, conquestMap, duelVictoryMap } from '../src/utils/statistics.js'
 import test from 'node:test'
@@ -45,7 +46,18 @@ test('La lliga separa les propostes, els reptes de medalla i els de corona', asy
     )
   }
   assert.match(page('/'), /Classificació/)
+  assert.match(page('/'), /Els meus reptes · 0 de 3/)
+  medal.votes = ['Ada']
+  assert.match(page('/'), /Et falta votar · 1/)
+  assert.equal(page('/reptes?pendent=1').match(/<article /g).length, 1)
+  assert.match(page('/reptes?pendent=1'), /Aprovo l’activitat/)
+  medal.votes = participants.map((p) => p.id)
+  assert.match(page('/reptes?pendent=1'), /Has votat totes les propostes/)
   const board = page('/reptes')
+  assert.equal(board.match(/Proposa una activitat/g).length, 3)
+  value.role = 'admin'
+  assert.equal(page('/reptes').match(/Proposa una activitat/g).length, 8)
+  value.role = 'participant'
   assert.match(board, /Proposa una activitat/)
   assert.match(board, /Per participant/)
   assert.match(board, /Per medalla/)
@@ -66,6 +78,7 @@ test('La lliga separa les propostes, els reptes de medalla i els de corona', asy
   assert.match(page('/rivalitats'), /Mapa de conquestes/)
   assert.match(page('/palmares'), /Palmarès/)
   value.season.active = true
+  assert.doesNotMatch(page('/reptes'), /Proposa una activitat|Modifica la proposta|Aprovo l’activitat/)
   assert.match(page('/reptes'), /Desafia Ada per la medalla/)
   value.league.awards.push({ medal: 'm', winner: 'Pau', finished: '2027-01-04' })
   assert.match(page('/reptes'), /Desafia Mar per la corona/)
@@ -74,21 +87,52 @@ test('La lliga separa les propostes, els reptes de medalla i els de corona', asy
   value.me = participants[2]
   assert.doesNotMatch(page('/reptes'), /Desafia/)
 
-  const legacy = {
-    ...value,
-    league: undefined,
-    season: { year: 2026, startsOn: '2026-01-01', endsOn: '2026-12-31' },
+  value.league = undefined
+  value.season = { year: 2027, pendingActivation: true }
+  assert.match(page('/reglament'), /Punts i desempat/)
+  assert.doesNotMatch(page('/reglament'), /Reglament històric|2026/)
+  assert.equal(page('/reptes').match(/Per assignar/g).length, 9)
+  assert.doesNotMatch(page('/reptes'), /2026|Proposa una activitat|Desa i aprova/)
+})
+
+test('Un any antic guardat no carrega dades històriques ni apareix al selector o al palmarès', async () => {
+  const prior = { year: 2026, participant_id: 'p' }
+  const current = {
+    year: 2027, participant_id: 'p', medal_league: true, role: 'participant',
+    starts_on: '2027-01-01', ends_on: '2027-12-31', today: '2026-12-31',
   }
-  const { default: ChallengesPage } = await vite.ssrLoadModule('/src/pages/ChallengesPage.jsx')
-  const { default: RulesPage } = await vite.ssrLoadModule('/src/pages/RulesPage.jsx')
-  const archived = renderToStaticMarkup(
-    h(MemoryRouter, null, h(CompetitionContext.Provider, { value: legacy }, h(ChallengesPage), h(RulesPage))),
-  )
-  assert.match(archived, /Reglament històric · 2026/)
-  assert.match(archived, /Punts i desempat/)
-  assert.match(archived, /Reptes del 2026/)
-  assert.equal(archived.match(/Per assignar/g).length, 9)
-  assert.doesNotMatch(archived, /Proposa una activitat|Desa i aprova/)
+  assert.deepEqual(visibleSeasons([]), [])
+  assert.deepEqual(visibleSeasons([{ ...prior, medal_league: false }]), [])
+  const api = {
+    listSeasons: () => visibleSeasons([current, { ...prior, medal_league: false }]),
+    listRevisions: (year) => { assert.equal(year, 2027); return [] },
+    queries: {
+      members: (year) => { assert.equal(year, 2027); return [{ participant: { id: 'p' } }] },
+      notifications: (year) => { assert.equal(year, 2027); return [] },
+    },
+    leagueState: (year) => { assert.equal(year, 2027); return { data: { medals: [] } } },
+  }
+  const before = await loadCompetition(2026, null, null, false, api)
+  assert.deepEqual(before.competition.seasons.map((s) => s.year), [2027])
+  assert.equal(before.competition.season.active, false)
+  current.today = '2027-01-01'
+  const start = await loadCompetition(2027, null, before, false, api)
+  assert.equal(start.competition.season.active, true)
+  current.today = '2028-01-01'
+  const end = await loadCompetition(2027, null, start, false, api)
+  assert.equal(end.competition.season.closed, true)
+})
+
+test('Sense la migració, la vista prèvia només consulta el grup vinculat', async () => {
+  const api = {
+    listSeasons: () => visibleSeasons([{ year: 2026, participant_id: 'p' }]),
+    queries: { members: () => [{ participant: { id: 'p' } }] },
+  }
+  const { competition } = await loadCompetition(0, null, null, false, api)
+  assert.deepEqual(competition.season, { year: 2027, pendingActivation: true })
+  assert.equal(competition.me.id, 'p')
+  assert.equal(competition.league, undefined)
+  assert.deepEqual(competition.notifications, [])
 })
 
 test('Una medalla compta una vegada encara que la corona torni al líder', () => {

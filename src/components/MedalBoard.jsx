@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Crown, Medal, Users } from 'lucide-react'
 import { tierLabels, tierValues, tierColors } from '../data/medals.js'
 import { useCompetition } from '../hooks/useCompetition.js'
@@ -148,7 +148,10 @@ function searchKey(value) {
 }
 
 export default function MedalBoard({ leaderId, challengeId }) {
-  const { participants, participantById, league, me } = useCompetition()
+  const { participants, participantById, league, me, season } = useCompetition()
+  const [params, setParams] = useSearchParams()
+  const planning = league && !season.active && !season.closed && !leaderId && !challengeId
+  const needsVote = planning && params.get('pendent') === '1'
   const [group, setGroup] = useState('participant')
   const [filter, setFilter] = useState('')
   const [query, setQuery] = useState('')
@@ -167,6 +170,7 @@ export default function MedalBoard({ leaderId, challengeId }) {
       })),
     )
     .filter(({ person, value, medal }) => {
+      if (needsVote && (!medal || medal.votes.includes(me.id))) return false
       if (challengeId) return medal?.id === challengeId
       const text = [
         person.name,
@@ -213,6 +217,13 @@ export default function MedalBoard({ leaderId, challengeId }) {
               ))}
             </div>
           </div>
+          {planning && (
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" className="size-4 accent-accent" checked={needsVote}
+                onChange={(e) => setParams(e.target.checked ? { pendent: '1' } : {})} />
+              Només propostes que em falten per votar
+            </label>
+          )}
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
             <input
               type="search"
@@ -240,7 +251,9 @@ export default function MedalBoard({ leaderId, challengeId }) {
       )}
       {!slots.length && (
         <p role="status" className="game-panel">
-          Cap repte coincideix amb la cerca.
+          {needsVote && !league.medals.some((m) => !m.votes.includes(me.id))
+            ? 'Has votat totes les propostes disponibles.'
+            : 'Cap repte coincideix amb la cerca.'}
         </p>
       )}
       {groups.map((key) => {

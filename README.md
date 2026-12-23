@@ -30,7 +30,7 @@ A **SQL Editor**, utilitza el rol `postgres`. Executa cada fitxer complet en una
 3. [20261221020000_game.sql](supabase/migrations/20261221020000_game.sql) — Motor del joc, RPC i bucket privat `challenge-proofs` amb polítiques RLS restrictives. Requereix Storage disponible i el nom de bucket lliure.
 4. [20261221030000_realtime.sql](supabase/migrations/20261221030000_realtime.sql) — Taula `competition_changes`, disparadors, publicació `supabase_realtime` i vista `season_activity`.
 5. [20261221040000_achievements.sql](supabase/migrations/20261221040000_achievements.sql) — Medalles, evolució històrica (`score_history`), notificacions personals amb RLS i comprovació horària.
-6. [20261222000000_medal_league.sql](supabase/migrations/20261222000000_medal_league.sql) — Històric de 2026, inscripcions de 2027, aprovacions, duels i classificació.
+6. [20261222000000_medal_league.sql](supabase/migrations/20261222000000_medal_league.sql) — Inscripcions de 2027, aprovacions, duels i classificació.
 
 Comprova al SQL Editor que `pg_cron` i `supabase_realtime` estan configurats:
 
@@ -61,7 +61,7 @@ La vista es crea a la fase 6. Si la fase 5 està instal·lada, executa [restore_
 
 ### 4. Crea els comptes dels participants i vincula’ls
 
-1. A **Authentication → Users → Add user → Create new user**, crea un compte per a cada participant amb el seu correu real, una contrasenya inicial única (que haurà de canviar des de `/recuperar` o al primer accés) i marca la confirmació del correu si no utilitzes invitació per SMTP. Copia l’**UID** de cada compte.
+1. A **Authentication → Users → Add user → Create new user**, crea un compte per a cada participant amb el seu correu real, una contrasenya inicial aleatòria i única (cada participant en podrà triar una de pròpia des de `/recuperar`) i marca la confirmació del correu si no utilitzes invitació per SMTP. Copia l’**UID** de cada compte.
 2. Si encara no tens categories (en un projecte nou sense seed), crea-les una sola vegada:
 
 ```sql
@@ -119,9 +119,11 @@ order by sp.season_year desc, p.name;
 
 ### 5. Prepara una nova edició de la competició
 
-La sisena migració conserva el 2026 com a històric. Si existeix el 2026 i encara no existeix el 2027, crea el 2027 amb els mateixos participants i rols, sense activitats. Si el 2027 ja existeix, activa el nou reglament i hi afegeix les inscripcions que falten sense sobreescriure els rols existents.
+La sisena migració obre el 2027 amb els participants i rols de l’edició anterior, sense traslladar reptes ni resultats. Si el 2027 ja existeix, hi afegeix les inscripcions que falten sense sobreescriure els rols existents. Les dades anteriors es conserven a la base de dades i queden fora de la web. Si la web indica que la temporada està pendent d’activació, comprova que s’hagi aplicat la sisena migració al projecte de producció.
 
-Per a una edició nova, insereix l’any a `public.seasons` de l’1 de gener al 31 de desembre amb `medal_league=true` i posa a zero els camps antics `crown_points` i `conquest_points`. Inscriu els membres a `public.season_participants` abans de votar. A **Medalles**, cada líder o administrador redacta les tres activitats. Tots els inscrits han d’aprovar cada activitat abans de l’1 de gener. Editar-la reinicia les aprovacions.
+Els comptes ja vinculats mantenen el correu i la contrasenya. El gestor del projecte Supabase s’encarrega de les altes i dels vincles. Els participants poden restablir la seva contrasenya amb **Has oblidat la contrasenya?** i l’enllaç que reben per correu. El rol d’administrador de la lliga no permet gestionar comptes d’Auth.
+
+Per a una edició nova, insereix l’any a `public.seasons` de l’1 de gener al 31 de desembre amb `medal_league=true` i posa a zero els camps antics `crown_points` i `conquest_points`. Inscriu els membres a `public.season_participants` abans de votar. A **Reptes**, cada líder o administrador redacta les tres activitats. Tots els inscrits han d’aprovar cada activitat abans de l’1 de gener. Editar-la reinicia les aprovacions.
 
 A **Duels**, la contrapart accepta la cita o proposa un canvi. El líder registra el guanyador tan bon punt acaba el duel amb una prova privada, un enllaç o un testimoni neutral. A **Validacions**, un tercer participant ha de confirmar el resultat abans del tancament. Sense prova, només poden validar els testimonis seleccionats. Les denegacions requereixen un motiu i permeten una correcció o una resolució administrativa neutral. L’hora del registre determina FIRST, la immunitat de 48 hores del defensor per activitat i el desempat per última medalla. Les hores són de Madrid. KING es calcula en consultar la classificació després del tancament. El líder només puntua per una activitat pròpia si acaba amb la corona i no rep FIRST ni una medalla de desempat per defensar-la.
 
@@ -214,16 +216,12 @@ El projecte inclou [vercel.json](vercel.json) amb:
 - En perdre connexió, canviar d’edició o tancar sessió es netegen les consultes pendents, els temporitzadors i la subscripció.
 - L’indicador de la capçalera mostra **Connectat**, **Reconnectant…**, **Sense connexió** o **Error de connexió**. A **Validacions → Actualitza** pots forçar una lectura completa de l’edició.
 
-## Històric de 2026 · Medalles, estadístiques, palmarès i guia de joc
+## Funcionament de la lliga
 
-- **Tauler** mostra els dies fins al tancament (hora de Madrid) i la classificació oficial.
-- **Reptes** permet proposar reptes (fins a 3 places entre pendents i aprovats), registrar marques (els temps amb unitat `time` s’introdueixen en segons) i gestionar duels (24 h per acceptar, 7 dies per jugar, 1 mes de pausa des de la sol·licitud).
-- **Validacions** filtra per testimonis, proves, duels, repte o estat. Un vot favorable valida; un rebuig exigeix motiu; dos vots oposats obren desacord per a un administrador neutral.
-- **Participants → Perfil** desglossa punts (5 per conquesta, 5 per completar els tres reptes d’un rival, 10 per corona vigent, 2 per segon lloc en repte mesurable aliè), estadístiques, evolució (`score_history`) i les 11 medalles (`season_insights`).
-- **Participants → Rivalitats** compara dos membres i mostra el mapa de conquestes.
-- **Campana → Notificacions** gestiona els avisos propis mitjançant `read_notifications` (sense push extern).
-- **Historial → Palmarès** mostra les edicions tancades amb classificació final, guanyadors, conquestes, rècords i medalles.
-- **Administració** mostra les propostes pendents, els desacords i l’espai del bucket `challenge-proofs` (avís als 800 MB).
+- **Tauler** mostra el progrés de les propostes i els vots pendents abans de començar. El canvi de temporada depèn de la data del servidor en hora peninsular.
+- **Duels** permet acordar cites per medalles i corones. El líder registra el resultat amb una prova o un testimoni neutral. A **Validacions**, un tercer revisa el resultat.
+- **Rivalitats**, **Historial** i **Palmarès** mostren el mapa de conquestes, l’activitat i els guanyadors de les edicions tancades de la lliga de medalles.
+- **Administració** permet als administradors neutrals resoldre desacords i consultar l’espai de les proves.
 
 ## Validació
 

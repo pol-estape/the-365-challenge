@@ -24,8 +24,21 @@ function forSeason(table, year, columns) {
   return select(table, columns).eq('season_year', year)
 }
 
-export function listSeasons(signal) {
-  return read(select('my_competitions').order('year', { ascending: false }), signal)
+export const firstLeagueYear = 2027
+
+export function visibleSeasons(editions) {
+  const leagues = editions.filter((s) => s.medal_league && s.year >= firstLeagueYear)
+  // Abans de la migració només podem consultar el grup, mai els resultats antics.
+  if (editions.length && editions.every((s) => !Object.hasOwn(s, 'medal_league'))) {
+    const { year, participant_id } = editions[0]
+    return [{ year: firstLeagueYear, participant_id, rosterYear: year, pendingActivation: true }]
+  }
+  return leagues
+}
+
+export async function listSeasons(signal) {
+  const editions = await read(select('my_competitions').order('year', { ascending: false }), signal)
+  return visibleSeasons(editions)
 }
 
 export function listParticipants(year, signal) {
@@ -109,7 +122,10 @@ function listRevisions(year, signal) {
   return read(forSeason('competition_changes', year, 'source,revision').order('source'), signal)
 }
 
-const api = { listSeasons, listRevisions, queries }
+const api = {
+  listSeasons, listRevisions, queries,
+  leagueState: (y, signal) => getSupabase().rpc('league_state', { y }).abortSignal(signal).throwOnError(),
+}
 
 export async function loadCompetition(selectedYear, signal, previous, force = false, source = api) {
   const [seasons, changes] = await Promise.all([
@@ -122,6 +138,17 @@ export async function loadCompetition(selectedYear, signal, previous, force = fa
   // Llegim les revisions abans de les vistes. Un avís durant la càrrega
   // quedarà pendent i mai donarà per llegit un canvi posterior.
   const { year } = edition
+  if (edition.pendingActivation) {
+    const members = await source.queries.members(edition.rosterYear, signal)
+    const participants = members.map(({ participant }) => participant)
+    const participantById = indexById(participants)
+    const me = participantById[edition.participant_id]
+    if (!me) return null
+    return { competition: {
+      season: { year, pendingActivation: true }, seasons: [{ year }],
+      participants, participantById, me, challengeById: {}, notifications: [],
+    } }
+  }
   const revisions = new Map((changes || await source.listRevisions(year, signal)).map((r) => [r.source, r.revision]))
   const changed = [...revisions.keys()].filter((key) => previous?.revisions.get(key) !== revisions.get(key))
   const full = force || !previous || changed.includes('season_participants') ||
@@ -130,9 +157,9 @@ export async function loadCompetition(selectedYear, signal, previous, force = fa
   if (!full && !changed.length && JSON.stringify(seasons) === JSON.stringify(previous.competition.seasons)) return previous
   if (edition.medal_league) {
     const [members, { data }, notifications] = await Promise.all([
-      listParticipants(year, signal),
-      getSupabase().rpc('league_state', { y: year }).abortSignal(signal).throwOnError(),
-      queries.notifications(year, signal),
+      source.queries.members(year, signal),
+      source.leagueState(year, signal),
+      source.queries.notifications(year, signal),
     ])
     const participants = members.map(({ participant }) => participant)
     const participantById = indexById(participants)
@@ -202,8 +229,8 @@ function buildCompetition(seasons, edition, rows) {
       crownPoints: edition.crown_points,
       conquestPoints: edition.conquest_points,
       today: edition.today,
-      closed: (edition.medal_league === false && year <= 2026) || edition.today > edition.ends_on,
-      active: (edition.medal_league !== false || year > 2026) && edition.today >= edition.starts_on && edition.today <= edition.ends_on,
+      closed: edition.today > edition.ends_on,
+      active: edition.today >= edition.starts_on && edition.today <= edition.ends_on,
     },
     me: participantById[edition.participant_id],
     role: edition.role,

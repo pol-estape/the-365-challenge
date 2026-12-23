@@ -1,56 +1,7 @@
-import { BookOpen, CalendarDays, Crown, Flag, Medal, ShieldCheck, Swords, Trophy } from 'lucide-react'
+import { BookOpen, CalendarDays, Crown, Medal, ShieldCheck, Swords, Trophy } from 'lucide-react'
 import { Link } from 'react-router'
 import { tierLabels, tierValues, tierColors } from '../data/medals.js'
 import PageHeading from '../components/PageHeading.jsx'
-import { competitionRules } from '../data/competition.js'
-import { useCompetition } from '../hooks/useCompetition.js'
-
-const ruleIcons = {
-  season: CalendarDays,
-  attempts: ShieldCheck,
-  duels: Swords,
-  crowns: Crown,
-  scoring: Trophy,
-  finish: Flag,
-}
-
-function ArchiveRules() {
-  const { season } = useCompetition()
-  const rules = competitionRules(season)
-  const dateFormat = new Intl.DateTimeFormat('ca', { dateStyle: 'long', timeZone: 'UTC' })
-
-  return (
-    <>
-      <ol className="grid max-w-4xl gap-4">
-        {rules.map((rule) => {
-          const Icon = ruleIcons[rule.id]
-          return (
-            <li key={rule.id} className="panel p-5 sm:p-6">
-              <h2 className="flex items-center gap-3 font-display text-xl font-bold">
-                <span className="icon-tile size-9">
-                  <Icon size={18} aria-hidden="true" />
-                </span>
-                {rule.title}
-              </h2>
-              <div className="mt-3 space-y-3 leading-relaxed text-muted">
-                {rule.id === 'season' && (
-                  <p className="font-semibold text-gold">
-                    Del {dateFormat.format(new Date(season.startsOn))} al{' '}
-                    {dateFormat.format(new Date(season.endsOn))}
-                  </p>
-                )}
-                {rule.paragraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-    </>
-  )
-}
-
 const guidelines = [
   [
     'Progrés zero',
@@ -83,7 +34,6 @@ function Section({ icon: Icon, title, children }) {
 }
 
 export default function RulesPage() {
-  const { season, league } = useCompetition()
   return (
     <>
       <PageHeading
@@ -140,7 +90,13 @@ export default function RulesPage() {
           <p>
             Abans de començar la lliga, el grup acorda les tres activitats de cada líder. El bronze és la més
             fàcil per al desafiador, la plata és la intermèdia i l’or és la més difícil. Tothom ha d’aprovar
-            les activitats i les normes escrites. Les normes només es canvien excepcionalment.
+            les activitats i les normes escrites.
+          </p>
+          <p>
+            A <strong>Reptes</strong>, cada participant pot proposar i editar les seves tres activitats.
+            L’administrador pot fer-ho per qualsevol líder. Qui desa la proposta hi dona el seu vot.
+            Si la modifica, la resta ha de tornar a votar. A les 00.00 de l’1 de gener es tanquen les
+            propostes i els vots. Només es podrà jugar a les activitats aprovades per unanimitat.
           </p>
           <ul className="grid gap-2">
             {guidelines.map(([name, text]) => (
@@ -205,15 +161,6 @@ export default function RulesPage() {
           </Link>
         </Section>
       </ol>
-      {!league && (
-        <details className="panel mt-5 p-5">
-          <summary className="cursor-pointer font-bold">Reglament històric · {season.year}</summary>
-          <p className="my-4 text-sm text-muted">
-            Els resultats d’aquesta edició segueixen les regles anteriors.
-          </p>
-          <ArchiveRules />
-        </details>
-      )}
     </>
   )
 }

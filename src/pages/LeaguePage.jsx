@@ -1,6 +1,7 @@
 import LeagueReview, { Evidence } from '../components/LeagueReview.jsx'
 import ResultForm from '../components/ResultForm.jsx'
 import { LeagueHighlights, LeagueProfile } from '../components/LeagueHighlights.jsx'
+import ChallengesPage from './ChallengesPage.jsx'
 import ParticipantsPage from './ParticipantsPage.jsx'
 import ActivityList from '../components/ActivityList.jsx'
 import RivalriesPage from './RivalriesPage.jsx'
@@ -40,7 +41,9 @@ function Collection() {
         description={
           challenge
             ? tierLabels[challenge.value] + ' · Líder i jutge · ' + participantById[challenge.leader].name
-            : 'Venç el líder per guanyar la medalla i el campió per aconseguir la corona.'
+            : person
+              ? 'Consulta la col·lecció i els reptes de cada medalla.'
+              : 'Venç el líder per guanyar la medalla i el campió per aconseguir la corona.'
         }
       />
       {person && (
@@ -245,23 +248,28 @@ function Standings() {
       openMatch(g) &&
       [g.challenger, g.defender, league.medals.find((m) => m.id === g.medal)?.leader].includes(me.id),
   )
+  const planning = !season.active && !season.closed
+  const mine = league.medals.filter((m) => m.leader === me.id).length
+  const votes = league.medals.filter((m) => !m.votes.includes(me.id)).length
   const approved = league.medals.filter((m) => participants.every((p) => m.votes.includes(p.id))).length
   return (
     <>
       <header className="league-banner mb-5">
         <div>
           <p className="font-bold uppercase tracking-widest text-amber-200">★ Embrace the Communism ★</p>
-          <h1 className="my-3 text-3xl font-black uppercase sm:text-5xl">Classificació · {season.year}</h1>
+          <h1 className="my-3 text-3xl font-black uppercase sm:text-5xl">{planning ? 'Prepara la lliga' : 'Classificació'} · {season.year}</h1>
           <p>
-            {season.closed
+            {planning
+              ? 'Proposa un repte de bronze, un de plata i un d’or. El grup ha d’aprovar les normes de cada activitat per unanimitat.'
+              : season.closed
               ? 'Puntuació definitiva amb el bonus KING.'
               : 'El bonus KING se sumarà quan es tanqui la lliga.'}
           </p>
           <Link
             className="mt-4 inline-block rounded-lg bg-honey px-4 py-2 font-bold text-amber-950"
-            to="/reptes"
+            to={planning ? `/participants/${me.id}` : '/reptes'}
           >
-            Explora els reptes →
+            {planning ? `Els meus reptes · ${mine} de 3 →` : 'Explora els reptes →'}
           </Link>
         </div>
       </header>
@@ -272,10 +280,18 @@ function Standings() {
           </strong>
           Consulta les medalles i les normes
         </Link>
-        <Link className="game-panel hover:border-accent" to="/duels">
-          <strong>Els teus duels pendents · {pending.length}</strong>Consulta les cites i els arbitratges
-        </Link>
+        {planning ? (
+          <Link className="game-panel hover:border-accent" to="/reptes?pendent=1">
+            <strong>Et falta votar · {votes}</strong>
+            {votes ? 'Revisa les propostes pendents' : 'Has votat totes les propostes disponibles'}
+          </Link>
+        ) : (
+          <Link className="game-panel hover:border-accent" to="/duels">
+            <strong>Els teus duels pendents · {pending.length}</strong>Consulta les cites i els arbitratges
+          </Link>
+        )}
       </div>
+      {planning && <h2 className="mb-3 text-xl font-bold">Classificació inicial</h2>}
       <div className="game-panel overflow-x-auto">
         <table className="w-full text-right text-sm">
           <thead>
@@ -316,7 +332,9 @@ function Standings() {
 export default function LeaguePage() {
   const competition = useCompetition()
   const { league, participants, season } = competition
-  const stats = useMemo(() => leagueStats(league, participants, season), [league, participants, season])
+  const { pathname } = useLocation()
+  const stats = useMemo(() => league && leagueStats(league, participants, season), [league, participants, season])
+  if (season.pendingActivation) return pathname === '/reglament' ? <RulesPage /> : <ChallengesPage />
   return (
     <CompetitionContext.Provider value={{ ...competition, ...stats }}>
       <LeagueRoute />

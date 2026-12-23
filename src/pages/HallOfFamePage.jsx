@@ -88,7 +88,7 @@ function Edition({ year }) {
 
 export default function HallOfFamePage() {
   const { seasons, season } = useCompetition()
-  const closed = seasons.filter((s) => (s.medal_league === false && s.year <= 2026) || s.ends_on < s.today || (s.year === season.year && season.closed))
+  const closed = seasons.filter((s) => s.medal_league && (s.ends_on < s.today || (s.year === season.year && season.closed)))
   const [selection, setSelection] = useState(null)
   const year = closed.find((s) => s.year === selection)?.year ?? closed[0]?.year
   return <>

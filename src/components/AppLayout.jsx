@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Bell, ShieldCheck, Settings, Trophy, UsersRound } from 'lucide-react'
 import { BookOpen, CalendarDays, ChevronRight, Crown, History, LayoutDashboard, Swords, Users } from 'lucide-react'
-import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
+import { Link, NavLink, useLocation, useParams } from 'react-router'
 import { Avatar } from './Avatar.jsx'
 import { InstallPrompt, OfflineNotice, UpdateBanner } from './PwaControls.jsx'
 import SignOutButton from './SignOutButton.jsx'
@@ -22,17 +22,7 @@ const leagueNavigation = [
   { to: '/reglament', label: 'Reglament', icon: BookOpen },
 ]
 
-const navigation = [
-  { to: '/', label: 'Tauler', icon: LayoutDashboard },
-  { to: '/reptes', label: 'Reptes', icon: Swords },
-  { to: '/validacions', label: 'Validacions', icon: ShieldCheck },
-  { to: '/participants', label: 'Participants', icon: Users },
-  { to: '/rivalitats', label: 'Rivalitats', icon: UsersRound },
-  { to: '/historial', label: 'Historial', icon: History },
-  { to: '/palmares', label: 'Palmarès', icon: Trophy, desktop: true },
-  { to: '/reglament', label: 'Reglament', icon: BookOpen },
-  { to: '/administracio', label: 'Administració', icon: Settings, admin: true },
-]
+const previewNavigation = leagueNavigation.filter(({ to }) => ['/reptes', '/reglament'].includes(to))
 
 const connectionLabels = {
   connected: 'Connectat',
@@ -45,7 +35,7 @@ function Navigation({ mobile = false }) {
   const { role, league } = useCompetition()
   return (
     <nav aria-label="Navegació principal" className={mobile ? 'flex gap-0.5 overflow-x-auto' : 'grid gap-1.5'}>
-      {(league ? leagueNavigation : navigation).filter((item) => (!item.admin || role === 'admin') && (!mobile || (!item.admin && !item.desktop))).map(({ to, label, icon: Icon }) => (
+      {(league ? leagueNavigation : previewNavigation).filter((item) => (!item.admin || role === 'admin') && (!mobile || !item.admin)).map(({ to, label, icon: Icon }) => (
         <NavLink key={to} to={to} end={to === '/'} className={mobile ? 'nav-mobile min-w-16 flex-1' : 'nav-desktop'}>
           <Icon aria-hidden="true" size={mobile ? 18 : 19} />
           {mobile && to === '/validacions' ? 'Validar' : mobile && to === '/participants' ? 'Grup' : label}
@@ -69,6 +59,7 @@ function Brand() {
 export default function AppLayout() {
   const { league, season, seasons, selectYear, me, role, participantById, challengeById, connection, refresh, notifications } = useCompetition()
   const online = useOnlineStatus()
+  const preview = season.pendingActivation
   const isOffline = !online || connection === 'offline'
   const statusKey = isOffline ? 'offline' : connection
   const unread = notifications.filter((n) => !n.read_at).length
@@ -78,11 +69,11 @@ export default function AppLayout() {
   ).length
   const { pathname } = useLocation()
   const { challengeId, participantId } = useParams()
-  const activeSection = (league ? leagueNavigation : navigation).find(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
+  const activeSection = (league ? leagueNavigation : previewNavigation).find(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
   const challenge = Object.hasOwn(challengeById, challengeId) ? challengeById[challengeId] : undefined
   const participant = Object.hasOwn(participantById, participantId) ? participantById[participantId] : undefined
   const detailTitle = challenge?.title ?? participant?.name
-  const pageTitle = detailTitle ?? activeSection?.label ?? (pathname === '/notificacions' ? 'Notificacions' : 'Pàgina desconeguda')
+  const pageTitle = detailTitle ?? activeSection?.label ?? (preview ? 'Reptes' : 'Notificacions')
   const mainRef = useRef(null)
   const previousPath = useRef(pathname)
 
@@ -108,7 +99,7 @@ export default function AppLayout() {
             <span className="icon-tile size-9"><CalendarDays size={17} aria-hidden="true" /></span>
             <div className="min-w-0">
               <p className="text-xs font-bold">Temporada {season.year}</p>
-              <p className="mt-0.5 text-xs text-muted">{new Date(season.startsOn).toLocaleDateString('ca', { timeZone: 'UTC' })} – {new Date(season.endsOn).toLocaleDateString('ca', { timeZone: 'UTC' })}</p>
+              <p className="mt-0.5 text-xs text-muted">{preview ? 'Pendent d’activació' : <>{new Date(season.startsOn).toLocaleDateString('ca', { timeZone: 'UTC' })} – {new Date(season.endsOn).toLocaleDateString('ca', { timeZone: 'UTC' })}</>}</p>
             </div>
           </div>
         </div>
@@ -121,18 +112,18 @@ export default function AppLayout() {
             {activeSection && <activeSection.icon size={16} aria-hidden="true" className="shrink-0 text-muted" />}
             {detailTitle ? (
               <>
-                <Link to={activeSection.to} className="text-muted hover:text-accent">{activeSection.label}</Link>
+                <Link to={activeSection?.to ?? '/reptes'} className="text-muted hover:text-accent">{activeSection?.label ?? 'Reptes'}</Link>
                 <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-muted" />
                 <span className="truncate font-semibold">{detailTitle}</span>
               </>
             ) : <span className="font-semibold">{pageTitle}</span>}
           </div>
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
-            <span className="flex items-center gap-1.5 text-xs text-muted" role="status" title={connectionLabels[statusKey]}>
+            {!preview && <span className="flex items-center gap-1.5 text-xs text-muted" role="status" title={connectionLabels[statusKey]}>
               <span aria-hidden="true" className={`size-2 rounded-full ${statusKey === 'connected' ? 'bg-emerald-600'
                 : statusKey === 'reconnecting' ? 'bg-amber-500' : 'bg-red-600'}`} />
               <span className="max-sm:sr-only">{connectionLabels[statusKey]}</span>
-            </span>
+            </span>}
             {role === 'admin' && <Link className="arrow-link lg:hidden" aria-label="Administració" to="/administracio"><Settings size={19} /></Link>}
             {seasons.length > 1 ? (
               <select aria-label="Temporada" className="field p-2 text-sm" value={season.year}
@@ -146,10 +137,10 @@ export default function AppLayout() {
                 <span className="absolute -top-1 -right-1 rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">{requests}</span>
               </Link>
             )}
-            <Link to="/notificacions" className="arrow-link relative" aria-label={`Notificacions, ${unread} sense llegir`}>
+            {!preview && <Link to="/notificacions" className="arrow-link relative" aria-label={`Notificacions, ${unread} sense llegir`}>
               <Bell size={20} aria-hidden="true" />
               {unread > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 rounded-full bg-accent px-1.5 text-[11px] font-bold text-white">{unread > 99 ? '99+' : unread}</span>}
-            </Link>
+            </Link>}
             <Link to={`/participants/${me.id}`} className="flex min-w-0 items-center gap-2 hover:text-accent" aria-label={`El meu perfil, ${me.name}`}>
               <Avatar person={me} className="size-9" />
               <span className="hidden min-w-0 sm:block">
@@ -167,15 +158,26 @@ export default function AppLayout() {
         <InstallPrompt />
         {isOffline ? (
           <OfflineNotice message="Sense connexió a internet. Les dades mostrades són l’última còpia carregada en aquesta sessió i poden estar desactualitzades. No pots registrar ni validar resultats oficials sense connexió." />
-        ) : connection !== 'connected' && (
+        ) : !preview && connection !== 'connected' && (
           <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
             <p><strong>{connectionLabels[connection]}</strong> · Les dades en directe podrien estar desactualitzades.</p>
             {connection === 'error' && <button type="button" className="text-link text-xs" onClick={refresh}>Reintenta</button>}
           </div>
         )}
-        {!season.active && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm font-bold text-gold">{season.closed ? 'Temporada tancada. La classificació és definitiva.' : 'La temporada encara no ha començat.'}</p>}
+        {preview ? (
+          <section className="game-panel mb-5" role="status">
+            <h2>Temporada {season.year} pendent d’activació</h2>
+            <p>Pots consultar el grup i el reglament. L’organització ha d’activar la lliga a Supabase abans que pugueu proposar reptes o votar.</p>
+            <button type="button" className="text-link" onClick={refresh}>Comprova l’activació</button>
+          </section>
+        ) : !season.active && (
+          <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm font-bold text-gold">
+            {season.closed ? 'Temporada tancada. La classificació és definitiva.' :
+              `Pretemporada · Proposeu i aproveu els reptes abans de l’1 de gener de ${season.year} a les 00.00, hora peninsular.`}
+          </p>
+        )}
         <Suspense fallback={<p role="status">Carregant la pàgina…</p>}>
-          {league ? <LeaguePage /> : <Outlet />}
+          <LeaguePage />
         </Suspense>
       </main>
 

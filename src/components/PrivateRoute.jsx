@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
 import { useOnlineStatus } from '../hooks/usePwa.js'
 import { CompetitionContext } from '../hooks/useCompetition.js'
-import { loadCompetition } from '../services/competition.js'
+import { firstLeagueYear, loadCompetition } from '../services/competition.js'
 import { watchCompetition } from '../services/realtime.js'
 import { getSupabase } from '../services/supabase.js'
 import { cleanUploads } from '../services/proofs.js'
@@ -16,7 +16,8 @@ function Competition({ user }) {
   const storageKey = 'season:' + user.id
   const [year, setYear] = useState(() => {
     try {
-      return Number(sessionStorage.getItem(storageKey))
+      const saved = Number(sessionStorage.getItem(storageKey))
+      return saved >= firstLeagueYear ? saved : null
     } catch {
       return null
     }
@@ -36,6 +37,13 @@ function Competition({ user }) {
     }
     loadCompetition(year, signal).then((snapshot) => {
       if (signal.aborted) return
+      if (snapshot?.competition.season.pendingActivation) {
+        const refresh = () => setAttempt((n) => n + 1)
+        setResult({ status: 'ready', competition: snapshot.competition, refresh })
+        const timer = setTimeout(refresh, 60000)
+        signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+        return
+      }
       if (snapshot) live = watchCompetition(getSupabase(), snapshot, { onData, onStatus: setConnection })
       onData(snapshot?.competition)
     }).catch(() => {
@@ -47,17 +55,18 @@ function Competition({ user }) {
     }
   }, [year, attempt])
 
-  const edition = result.competition?.season.year
+  const season = result.competition?.season
+  const edition = !season?.pendingActivation && season?.year
   useEffect(() => {
     if (edition && online) cleanUploads(edition).catch(() => {})
   }, [edition, online])
 
   useEffect(() => {
     if (online && result.status === 'error') {
-      setResult({ status: 'loading' })
-      setAttempt((prev) => prev + 1)
+      const timer = setTimeout(() => setAttempt((prev) => prev + 1), 15000)
+      return () => clearTimeout(timer)
     }
-  }, [online, result.status])
+  }, [online, result.status, attempt])
 
   function selectYear(nextYear) {
     try {
@@ -93,7 +102,7 @@ function Competition({ user }) {
               ? <p role="alert">{online
                 ? 'No s’han pogut carregar les dades. Comprova la connexió i torna-ho a provar.'
                 : 'Estàs sense connexió a internet. Cal connexió per carregar les dades oficials de la competició.'}</p>
-              : <p role="status">No tens cap competició disponible. Demana a l’administrador que comprovi el vincle del compte i la inscripció.</p>}
+              : <p role="status">No tens cap inscripció disponible a la lliga de medalles. Demana a l’administrador que comprovi el vincle del compte i la inscripció.</p>}
             <button type="button" className="primary-button" onClick={() => {
               setResult({ status: 'loading' })
               setAttempt(attempt + 1)
