@@ -9,7 +9,7 @@ import NotificationsPage from './NotificationsPage.jsx'
 import HallOfFamePage from './HallOfFamePage.jsx'
 import { leagueStats } from '../utils/league.js'
 import { CompetitionContext } from '../hooks/useCompetition.js'
-import { useState, useEffect, useMemo } from 'react'
+import { lazy, useState, useEffect, useMemo } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { Medal, Swords, History } from 'lucide-react'
 import GameForm from '../components/GameForm.jsx'
@@ -21,6 +21,8 @@ import { useCompetition } from '../hooks/useCompetition.js'
 import MedalBoard, { Appointment, openMatch } from '../components/MedalBoard.jsx'
 import { tierLabels } from '../data/medals.js'
 import RulesPage from './RulesPage.jsx'
+
+const SecurityPage = lazy(() => import('./SecurityPage.jsx'))
 
 const date = (value) =>
   new Date(value).toLocaleString('ca', { timeZone: 'Europe/Madrid', dateStyle: 'medium', timeStyle: 'short' })
@@ -345,13 +347,15 @@ export default function LeaguePage() {
 function LeagueRoute() {
   const { pathname } = useLocation()
   const { participantId, challengeId } = useParams()
-  const { participantById, challengeById, role } = useCompetition()
+  const { participantById, challengeById, role, season, me } = useCompetition()
   if (pathname === '/') return <Standings />
   if (pathname === '/reglament') return <RulesPage />
   if (pathname === '/rivalitats') return <RivalriesPage />
   if (pathname === '/palmares') return <HallOfFamePage />
   if (pathname === '/notificacions') return <NotificationsPage />
   if (pathname === '/validacions') return <LeagueReview key="review" />
+  if (pathname === '/administracio/seguretat' && role === 'admin')
+    return <SecurityPage key={season.year + '-' + me.id} />
   if (pathname === '/administracio' && role === 'admin') return <LeagueReview key="admin" admin />
   if (pathname === '/duels' || pathname === '/historial')
     return <Matches key={pathname} history={pathname === '/historial'} />

@@ -54,6 +54,10 @@ export default function LeagueReview({ admin = false }) {
       />
       {admin && (
         <>
+          <Link to="/administracio/seguretat" className="game-panel mb-5 hover:border-accent">
+            <strong className="text-base text-accent">Seguretat · Historial d’accessos →</strong>
+            Consulta els inicis de sessió, els intents fallits i les peticions de recuperació.
+          </Link>
           <StorageUsage />
           <Link to="/reptes" className="text-link mb-5">
             Gestiona les activitats i les aprovacions

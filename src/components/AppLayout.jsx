@@ -72,7 +72,8 @@ export default function AppLayout() {
   const activeSection = (league ? leagueNavigation : previewNavigation).find(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
   const challenge = Object.hasOwn(challengeById, challengeId) ? challengeById[challengeId] : undefined
   const participant = Object.hasOwn(participantById, participantId) ? participantById[participantId] : undefined
-  const detailTitle = challenge?.title ?? participant?.name
+  const detailTitle = pathname === '/administracio/seguretat' && role === 'admin'
+    ? 'Seguretat' : challenge?.title ?? participant?.name
   const pageTitle = detailTitle ?? activeSection?.label ?? (preview ? 'Reptes' : 'Notificacions')
   const mainRef = useRef(null)
   const previousPath = useRef(pathname)

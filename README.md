@@ -31,6 +31,7 @@ A **SQL Editor**, utilitza el rol `postgres`. Executa cada fitxer complet en una
 4. [20261221030000_realtime.sql](supabase/migrations/20261221030000_realtime.sql) — Taula `competition_changes`, disparadors, publicació `supabase_realtime` i vista `season_activity`.
 5. [20261221040000_achievements.sql](supabase/migrations/20261221040000_achievements.sql) — Medalles, evolució històrica (`score_history`), notificacions personals amb RLS i comprovació horària.
 6. [20261222000000_medal_league.sql](supabase/migrations/20261222000000_medal_league.sql) — Inscripcions de 2027, aprovacions, duels i classificació.
+7. [20261224000000_access_history.sql](supabase/migrations/20261224000000_access_history.sql) — Historial privat d’accessos i importació periòdica.
 
 Comprova al SQL Editor que `pg_cron` i `supabase_realtime` estan configurats:
 
@@ -52,11 +53,20 @@ Mantén [RLS](https://supabase.com/docs/guides/database/postgres/row-level-secur
 
 La vista es crea a la fase 6. Si la fase 5 està instal·lada, executa [restore_phase6.sql](supabase/repairs/restore_phase6.sql) al SQL Editor com a `postgres` i, quan les columnes `activitat`, `revisions` i `disparador` tinguin valor, torna a executar [20261221040000_achievements.sql](supabase/migrations/20261221040000_achievements.sql) sencer en una consulta nova. No repeteixis la migració original de Realtime després de la reparació ni tornis a carregar el seed.
 
+#### Activa l’historial de seguretat
+
+En un projecte que ja té la lliga de medalles, aplica només la setena migració des del SQL Editor com a `postgres`. L’importador apunta al projecte de producció de la lliga. Per a altres projectes, adapta la referència de l’URL de l’API abans d’instal·lar-lo i fes servir un token propi de cada projecte.
+
+1. A [Access Tokens](https://supabase.com/dashboard/account/tokens), crea un [token limitat](https://supabase.com/docs/guides/platform/personal-access-tokens) al projecte de la lliga amb l’únic permís **Logs → Read only**.
+2. Desa’l a [Vault](https://supabase.com/dashboard/project/ohljlefzhhecgzomrtpf/integrations/vault/secrets) amb el nom `cml_logs_read`. Mantén-lo fora de Git, dels fitxers de configuració del navegador i del text de les consultes SQL. Quan caduqui, substitueix el valor del mateix secret.
+3. Comprova que **Cron** tingui la tasca `cml-access-history`. Requereix les extensions `pg_cron`, `supabase_vault` i `http`. Cada cinc minuts consulta els [registres d’Auth i API Gateway](https://supabase.com/docs/guides/observability/advanced-log-filtering) amb un minut de marge i deu minuts de solapament. La primera consulta cobreix fins a 23 hores disponibles. Si falta el secret o hi ha un error, la pantalla n’informa. L’historial de la lliga s’acumula durant 30 dies, independentment de la retenció dels logs originals.
+4. A **Administració → Seguretat**, comprova l’hora de l’última importació. Només hi tenen accés els administradors de l’edició vigent o de la propera si encara no ha començat. La consulta retorna 50 esdeveniments per pàgina, sense correus, identificadors d’Auth, enllaços ni tokens. Les IP es mostren només dins de l’historial. Una coincidència d’IP amb un inici de sessió pot correspondre a una xarxa compartida. Una alerta de freqüència indica cinc intents fallits, bloquejos o recuperacions en una hora des de la mateixa IP.
+
 ### 3. Separa les dades de prova de les dades reals
 
 - **Recomanat (màxima seguretat):** crea **dos projectes separats de Supabase** (tots dos dins del pla gratuït si tens espai, o un projecte local aïllat amb `supabase start` per a proves i un únic projecte remot per a la competició real).
-  - Projecte de **proves / staging**: aplica les 6 migracions + `seed.sql` + comptes ficticis. Fes-lo servir a `.env.local` i, si vols, a l’entorn *Preview* de Vercel.
-  - Projecte de **producció (real)**: aplica **només les 6 migracions**, **mai executis `supabase/seed.sql`**. Crea manualment les categories, la temporada real, els perfils i els comptes reals.
+  - Projecte de **proves / staging**: aplica les 7 migracions + `seed.sql` + comptes ficticis. Fes-lo servir a `.env.local` i, si vols, a l’entorn *Preview* de Vercel.
+  - Projecte de **producció (real)**: aplica **només les 7 migracions**, **mai executis `supabase/seed.sql`**. Crea manualment les categories, la temporada real, els perfils i els comptes reals.
 - **Si has de reutilitzar un sol projecte:** evita barrejar participants o reptes de prova dins la mateixa temporada (`season_year`). No esborris dades existents a la brava ni executis SQL destructiu sobre una temporada real. Quan comencis la competició real, crea una temporada nova amb el seu any real i inscriu-hi només els comptes reals.
 
 ### 4. Crea els comptes dels participants i vincula’ls
@@ -229,5 +239,5 @@ El projecte inclou [vercel.json](vercel.json) amb:
 2. Comprova que un compte sense vincular veu l’avís de manca d’accés, sense dades de la competició.
 3. Des de `/login`, prem **Has oblidat la contrasenya?**. Obre l’enllaç al [mateix navegador i dispositiu](https://supabase.com/docs/guides/auth/sessions/pkce-flow), desa la contrasenya nova, tanca sessió i comprova l’accés.
 4. Executa `npm test` i `npm run build` (cobreix proves, Realtime, estadístiques, service worker, manifest, `vercel.json`, variables d’entorn i bloqueig offline).
-5. En una base **local aïllada** amb les sis migracions i el seed sense vincles previs, executa [league.sql](supabase/tests/league.sql) com a `postgres`. La prova crea comptes temporals i acaba amb `rollback`.
+5. En una base **local aïllada** amb les set migracions i el seed sense vincles previs, executa [league.sql](supabase/tests/league.sql), [access_history.sql](supabase/tests/access_history.sql) i [access_sync.sql](supabase/tests/access_sync.sql) com a `postgres`. Les proves utilitzen comptes temporals i una resposta HTTP simulada i acaben amb `rollback`.
 6. Comprova amb dos comptes locals que la proposta, l’aprovació i la cita es veuen en directe. Verifica amb `npm run preview` la instal·lació de la PWA i el bloqueig d’escriptures fora de línia.

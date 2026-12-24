@@ -77,6 +77,18 @@ test('La lliga separa les propostes, els reptes de medalla i els de corona', asy
   assert.match(page('/validacions'), /Validacions/)
   assert.match(page('/rivalitats'), /Mapa de conquestes/)
   assert.match(page('/palmares'), /Palmarès/)
+  assert.doesNotMatch(page('/administracio'), /Historial d’accessos/)
+  assert.doesNotMatch(page('/administracio/seguretat'), /Historial d’accessos/)
+  value.role = 'admin'
+  assert.match(page('/administracio'), /href="\/administracio\/seguretat"/)
+  const { default: SecurityPage } = await vite.ssrLoadModule('/src/pages/SecurityPage.jsx')
+  const history = () => renderToStaticMarkup(
+    h(MemoryRouter, null, h(CompetitionContext.Provider, { value }, h(SecurityPage))),
+  )
+  assert.match(history(), /Historial d’accessos/)
+  assert.match(history(), /Només alertes/)
+  value.role = 'participant'
+  assert.equal(history(), '')
   value.season.active = true
   assert.doesNotMatch(page('/reptes'), /Proposa una activitat|Modifica la proposta|Aprovo l’activitat/)
   assert.match(page('/reptes'), /Desafia Ada per la medalla/)
